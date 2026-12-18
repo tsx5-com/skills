@@ -1,0 +1,38 @@
+{
+  "name": "@yongcun/mcp",
+  "version": "1.23.0",
+  "description": "永存 Agent Bridge MCP，通过本机桌面端查询和管理公众号、稿件及任务",
+  "type": "module",
+  "bin": {
+    "yongcun-mcp": "./src/index.mjs"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node src/index.mjs"
+  },
+  "keywords": [
+    "yongcun",
+    "永存",
+    "mcp",
+    "agent",
+    "cursor",
+    "claude"
+  ],
+  "homepage": "https://github.com/tsx5-com/skills",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsx5-com/skills.git",
+    "directory": "yongcun-mcp"
+  },
+  "license": "MIT",
+  "private": true,
+  "bugs": {
+    "url": "https://github.com/tsx5-com/skills/issues"
+  }
+}

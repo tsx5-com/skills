@@ -1,0 +1,28 @@
+{
+  "name": "@yongcun/agent",
+  "version": "1.23.0",
+  "description": "永存 Agent · CLI、Skill 与 MCP 本机接入工具",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsx5-com/skills.git"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "yongcun": "yongcun-cli/src/index.mjs",
+    "yongcun-mcp": "yongcun-mcp/src/index.mjs"
+  },
+  "files": [
+    "yongcun-cli",
+    "yongcun-mcp",
+    "yongcun-agent",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}

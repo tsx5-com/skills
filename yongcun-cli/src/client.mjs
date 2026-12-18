@@ -1,0 +1,118 @@
+import { EXIT_AUTH, EXIT_BUSINESS, EXIT_CONNECTION, mapBridgeErrorToExitCode } from './exit-codes.mjs'
+
+export class YongcunCliError extends Error {
+  /**
+   * @param {string} message
+   * @param {{ code?: string, exitCode?: number, cause?: unknown }} [options]
+   */
+  constructor(message, options = {}) {
+    super(message)
+    this.name = 'YongcunCliError'
+    this.code = options.code
+    this.exitCode = options.exitCode ?? EXIT_BUSINESS
+    if (options.cause !== undefined) {
+      this.cause = options.cause
+    }
+  }
+}
+
+/**
+ * @typedef {object} YongcunConfig
+ * @property {string} baseUrl
+ * @property {string} apiKey
+ */
+
+/**
+ * @param {string} baseUrl
+ * @param {string} path
+ * @param {Record<string, string | number | undefined>} [query]
+ */
+function buildUrl(baseUrl, path, query) {
+  const url = new URL(path, baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`)
+  if (query) {
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== '') {
+        url.searchParams.set(key, String(value))
+      }
+    }
+  }
+  return url
+}
+
+/**
+ * @param {YongcunConfig} config
+ * @param {string} path
+ * @param {{ query?: Record<string, string | number | undefined>, auth?: boolean, method?: string, body?: Record<string, unknown> }} [options]
+ */
+export async function request(config, path, options = {}) {
+  const method = options.method ?? 'GET'
+  const auth = options.auth !== false
+  const url = buildUrl(config.baseUrl, path, options.query)
+  const headers = { Accept: 'application/json' }
+
+  if (auth) {
+    if (!config.apiKey) {
+      throw new YongcunCliError('未配置 API Key，请先运行: yongcun auth set-key', {
+        code: 'MISSING_API_KEY',
+        exitCode: EXIT_AUTH
+      })
+    }
+    headers.Authorization = `Bearer ${config.apiKey}`
+  }
+
+  /** @type {RequestInit} */
+  const init = { method, headers, redirect: 'error' }
+  if (options.body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    init.body = JSON.stringify(options.body)
+  }
+
+  let response
+  try {
+    response = await fetch(url, init)
+  } catch (error) {
+    throw new YongcunCliError(
+      `无法连接 Agent Bridge（${config.baseUrl}）。请确认永存已启动且已在设置中启用 Bridge。`,
+      { code: 'CONNECTION_FAILED', exitCode: EXIT_CONNECTION, cause: error }
+    )
+  }
+
+  let body
+  try {
+    body = await response.json()
+  } catch (error) {
+    throw new YongcunCliError(`Bridge 返回非 JSON 响应（HTTP ${response.status}）`, {
+      code: 'INVALID_RESPONSE',
+      exitCode: EXIT_CONNECTION,
+      cause: error
+    })
+  }
+
+  if (body && typeof body === 'object' && body.ok === true) {
+    return body.data
+  }
+
+  const bridgeCode =
+    body && typeof body === 'object' && body.error && typeof body.error.code === 'string'
+      ? body.error.code
+      : undefined
+  const bridgeMessage =
+    body && typeof body === 'object' && body.error && typeof body.error.message === 'string'
+      ? body.error.message
+      : `HTTP ${response.status}`
+
+  throw new YongcunCliError(bridgeMessage, {
+    code: bridgeCode,
+    exitCode: mapBridgeErrorToExitCode(bridgeCode)
+  })
+}
+
+/** @param {YongcunConfig} config */
+export async function getHealth(config) {
+  return request(config, '/health', { auth: false })
+}
+
+/** @param {YongcunConfig} config */
+export async function getStatus(config) {
+  return request(config, '/v1/status')
+}

@@ -1,0 +1,40 @@
+{
+  "name": "@yongcun/cli",
+  "version": "1.23.0",
+  "description": "永存 Agent Bridge CLI，通过本机桌面端查询和管理公众号、稿件及任务",
+  "type": "module",
+  "bin": {
+    "yongcun": "./src/index.mjs"
+  },
+  "files": [
+    "src",
+    "skills",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node src/index.mjs"
+  },
+  "keywords": [
+    "yongcun",
+    "永存",
+    "wechat",
+    "agent",
+    "cli",
+    "cursor",
+    "claude"
+  ],
+  "homepage": "https://github.com/tsx5-com/skills",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsx5-com/skills.git",
+    "directory": "yongcun-cli"
+  },
+  "bugs": {
+    "url": "https://github.com/tsx5-com/skills/issues"
+  },
+  "license": "MIT",
+  "private": true
+}

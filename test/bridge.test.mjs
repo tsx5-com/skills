@@ -1,0 +1,128 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { createServer } from 'node:http'
+import { randomUUID } from 'node:crypto'
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import * as cli from '../yongcun-cli/src/config.mjs'
+import * as mcp from '../yongcun-mcp/src/config.mjs'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
+const rpc = (method, id, params = {}) => JSON.stringify({ jsonrpc: '2.0', id, method, params })
+const call = (name, args = {}) => rpc('tools/call', 1, { name, arguments: args })
+
+async function sandbox(t) {
+  const home = await mkdtemp(join(tmpdir(), 'yongcun-test-'))
+  t.after(() => rm(home, { recursive: true, force: true }))
+  const env = { ...process.env, HOME: home, USERPROFILE: home }
+  delete env.YONGCUN_API_KEY
+  delete env.YONGCUN_BASE_URL
+  function run(bin, args, input = '', extra = {}) {
+    return new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [join(root, pkg.bin[bin]), ...args], {
+        env: { ...env, ...extra }, timeout: 10000
+      })
+      let out = '', err = ''
+      child.stdout.setEncoding('utf8').on('data', s => { out += s })
+      child.stderr.setEncoding('utf8').on('data', s => { err += s })
+      child.on('error', reject)
+      child.on('close', code => resolve({ code, out, err }))
+      child.stdin.end(input)
+    })
+  }
+  return {
+    file: join(home, '.yongcun', 'config.json'),
+    cli: (args, input) => run('yongcun', args, input),
+    mcp: (input, extra) => run('yongcun-mcp', [], input + '\n', extra)
+  }
+}
+
+test('CLI 和 MCP 默认地址一致并拒绝外部主机', () => {
+  for (const config of [cli, mcp]) {
+    assert.equal(config.DEFAULT_BASE_URL, 'http://127.0.0.1:14321')
+    for (const url of ['https://example.org', 'http://127.0.0.1.example.org', 'http://127.0.0.1:80/path']) {
+      assert.throws(() => config.localBaseUrl(url))
+    }
+  }
+})
+
+test('帮助、版本与空密钥', async t => {
+  const app = await sandbox(t)
+  assert.match((await app.cli(['--help'])).out, /永存 Agent Bridge CLI/)
+  assert.equal((await app.cli(['--version'])).out.trim(), pkg.version)
+  assert.equal((await app.cli(['auth', 'set-key'], '\n')).code, 1)
+  await assert.rejects(stat(app.file), { code: 'ENOENT' })
+  assert.equal((await app.cli(['accounts', 'list'])).code, 2)
+  const missing = await app.mcp(call('yongcun_status'))
+  assert.equal(JSON.parse(missing.out).result.isError, true)
+})
+
+test('stdio 握手、通知、中文、错误恢复、工具清单及旧格式', async t => {
+  const app = await sandbox(t)
+  const init = rpc('initialize', 1, { protocolVersion: '2024-11-05', clientInfo: { name: '测试', version: '1' } })
+  const input = [init, rpc('notifications/initialized'), '{', rpc('ping', 2), rpc('tools/list', 3)].join('\n')
+  const result = await app.mcp(input)
+  assert.equal(result.code, 0)
+  const messages = result.out.trim().split('\n').map(line => JSON.parse(line))
+  assert.equal(messages.length, 4)
+  const byId = id => messages.find(msg => msg.id === id)
+  assert.deepEqual(byId(1).result.serverInfo, { name: 'yongcun-mcp', version: pkg.version })
+  assert.equal(byId(null).error.code, -32700)
+  assert.deepEqual(byId(2).result, {})
+  const tools = byId(3).result.tools
+  assert.equal(new Set(tools.map(tool => tool.name)).size, 87)
+  assert.ok(tools.every(tool => /^yongcun_[a-z0-9_]+$/.test(tool.name) && tool.inputSchema.type === 'object'))
+  const legacy = await app.mcp('Content-Length: ' + Buffer.byteLength(init) + '\r\n\r\n' + init)
+  assert.match(legacy.out, /^Content-Length:/)
+  assert.deepEqual(JSON.parse(legacy.out.split('\r\n\r\n')[1]), byId(1))
+})
+
+test('使用临时 Bridge 验证鉴权、分页、权限拒绝、写入确认与重定向', async t => {
+  const app = await sandbox(t)
+  const key = randomUUID()
+  const requests = []
+  const server = createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1')
+    requests.push([req.method, url.pathname, url.searchParams.get('q'), url.searchParams.get('pageSize')])
+    res.setHeader('Content-Type', 'application/json')
+    if (url.pathname !== '/health' && req.headers.authorization !== 'Bearer ' + key) {
+      res.writeHead(401)
+      return res.end(JSON.stringify({ ok: false, error: { code: 'UNAUTHORIZED', message: '拒绝' } }))
+    }
+    if (url.pathname === '/v1/groups/redirect') {
+      res.writeHead(302, { Location: '/unexpected' })
+      return res.end()
+    }
+    res.end(JSON.stringify({ ok: true, data: { enabled: true, items: [], total: 0 } }))
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const baseUrl = 'http://127.0.0.1:' + server.address().port
+  const saved = await app.cli(['auth', 'set-key', '--base-url', baseUrl], key + '\n')
+  assert.equal(saved.code, 0)
+  assert.ok(!saved.out.includes(key))
+  if (process.platform !== 'win32') assert.equal((await stat(app.file)).mode & 0o777, 0o600)
+  const status = await app.cli(['auth', 'status', '--json'])
+  assert.ok(!status.out.includes(key))
+  assert.equal(JSON.parse(status.out).status.enabled, true)
+  assert.equal((await app.cli(['groups', 'list', '--q', '科技', '--page-size', '5', '--json'])).code, 0)
+  assert.deepEqual(requests.at(-1), ['GET', '/v1/groups', '科技', '5'])
+  const query = await app.mcp(call('yongcun_list_accounts', { q: '运营', pageSize: 2 }))
+  assert.equal(JSON.parse(query.out).result.isError, undefined)
+  assert.deepEqual(requests.at(-1), ['GET', '/v1/accounts', '运营', '2'])
+  const denied = await app.mcp(call('yongcun_status'), { YONGCUN_API_KEY: randomUUID() })
+  assert.equal(JSON.parse(denied.out).result.isError, true)
+  const count = requests.length
+  assert.equal((await app.cli(['groups', 'delete', 'sample'])).code, 1)
+  const refused = await app.mcp(call('yongcun_delete_group', { id: 'sample' }))
+  assert.equal(JSON.parse(refused.out).result.isError, true)
+  assert.equal(requests.length, count)
+  assert.equal((await app.cli(['groups', 'delete', 'sample', '--confirm', '--json'])).code, 0)
+  assert.deepEqual(requests.at(-1).slice(0, 2), ['DELETE', '/v1/groups/sample'])
+  assert.equal((await app.cli(['groups', 'get', 'redirect'])).code, 3)
+  assert.ok(requests.every(([, path]) => path !== '/unexpected'))
+})
