@@ -11,14 +11,20 @@ npm install -g https://codeload.github.com/tsx5-com/skills/tar.gz/refs/heads/mai
 yongcun --help
 ```
 
-在永存「设置 → Agent Bridge」启用服务并生成 API Key。在本机私有终端运行以下命令，按第一条命令的提示输入密钥。
+在永存「设置 → Agent Bridge」启用服务并生成 API Key。在本机私有终端运行与平台对应的一条命令，按提示输入密钥。
+
+| 永存桌面端 | 本机配置命令 |
+| --- | --- |
+| Windows x64 | `yongcun auth set-key --base-url http://127.0.0.1:14321` |
+| Mac Apple 芯片、Mac Intel（2.2.8 及 2.2.9 第 06、07 包） | `yongcun auth set-key --base-url http://127.0.0.1:14322` |
+
+工具未配置时默认使用 `14321`，桌面端的监听端口可能不同。省略 `--base-url` 时会沿用已保存的地址。若之前选错端口，按上表重新配置后运行以下命令验证连接。
 
 ```sh
-yongcun auth set-key
 yongcun auth status --json
 ```
 
-密钥用于连接本机 `http://127.0.0.1:14321`，以明文保存在当前用户主目录的 `.yongcun/config.json`。请限制文件访问权限，切勿上传、提交或粘贴到聊天。CLI 需要永存保持运行。修改密钥后，重新启动使用同一配置的 MCP 进程。
+地址和明文密钥保存在当前用户主目录的 `.yongcun/config.json`。请限制文件访问权限，切勿上传、提交或粘贴到聊天。CLI 需要永存保持运行。修改密钥后，重新启动使用同一配置的 MCP 进程。
 
 如果需要让 AI 助手自动选择命令，再安装 Skill 并新开对话。
 

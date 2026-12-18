@@ -66,8 +66,8 @@
 
 | 现象 | 处理 |
 |------|------|
-| Connection refused / exit 3 | 启动永存并启用 Agent Bridge |
-| 401 / exit 2 | `yongcun auth set-key` 或重新生成 Key |
+| Connection refused / exit 3 | 确认永存和 Agent Bridge 正在运行，按[平台配置表](../SKILL.md#首次接入)核对地址。Windows x64 用 14321，Mac 两种芯片的 2.2.8 和 2.2.9 第 06、07 包用 14322。 |
+| 401 / exit 2 | 确认地址后，请用户在私有终端按平台配置命令重新输入 Key，再重启 MCP。 |
 | 误以为「只读不可写」 | 看 `yongcun auth status --json`：`readonly` 应为 `false`；并确认桌面端含写能力。旧桌面端写路由缺失时会 `404 未找到资源` |
 | 503 APP_NOT_READY | 在永存内完成登录 |
 | 503 ACCOUNT_NOT_READY | 目标账号离线或未登录公众平台 |
