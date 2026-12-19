@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { runWorkflow } from './commands/agent.mjs'
 import { readFileSync } from 'node:fs'
 import { YongcunCliError } from './client.mjs'
 import { runAccounts } from './commands/accounts.mjs'
@@ -21,6 +22,9 @@ import { parseArgs } from './parse-args.mjs'
 const USAGE = `永存 Agent Bridge CLI
 
 用法:
+  yongcun agent list
+  yongcun agent capabilities
+  yongcun agent <工具名> [--input <JSON 或 ->] [--json] [--help]
   yongcun auth set-key [--base-url <url>]
   yongcun auth status [--json]
   yongcun accounts list [--json] [--group <ids>] [--tag <ids>] [--q <text>] [--type <type>] [--quick-filter <filter>] [--remark <values>] [--page <n>] [--page-size <n>]
@@ -124,6 +128,8 @@ async function dispatch(ctx) {
     console.log(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version)
     return
   }
+
+  if (domain === 'agent') return runWorkflow(ctx)
 
   if (!domain || ctx.flags.help === true) {
     process.stdout.write(USAGE)

@@ -1,3 +1,4 @@
+import { agentTools } from '../yongcun-cli/src/agent.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -74,7 +75,7 @@ test('stdio 握手、通知、中文、错误恢复、工具清单及旧格式',
   assert.equal(byId(null).error.code, -32700)
   assert.deepEqual(byId(2).result, {})
   const tools = byId(3).result.tools
-  assert.equal(new Set(tools.map(tool => tool.name)).size, 87)
+  assert.equal(new Set(tools.map(tool => tool.name)).size, 85 + agentTools.length)
   assert.ok(tools.every(tool => /^yongcun_[a-z0-9_]+$/.test(tool.name) && tool.inputSchema.type === 'object'))
   const legacy = await app.mcp('Content-Length: ' + Buffer.byteLength(init) + '\r\n\r\n' + init)
   assert.match(legacy.out, /^Content-Length:/)
@@ -125,4 +126,53 @@ test('使用临时 Bridge 验证鉴权、分页、权限拒绝、写入确认与
   assert.deepEqual(requests.at(-1).slice(0, 2), ['DELETE', '/v1/groups/sample'])
   assert.equal((await app.cli(['groups', 'get', 'redirect'])).code, 3)
   assert.ok(requests.every(([, path]) => path !== '/unexpected'))
+})
+
+test('shared extension routes, CLI stdin, credentials and confirmation boundaries', async t => {
+  const app = await sandbox(t)
+  const server = createServer(async (req, res) => {
+    let body = ''
+    for await (const piece of req) body += piece
+    const path = new URL(req.url, 'http://localhost').pathname
+    requests.push([req.method, path, body])
+    res.setHeader('content-type', 'application/json')
+    if (['/v1/yongcun/capabilities','/v1/yongcun/operations/accounts'].includes(path)) {
+      res.writeHead(404)
+      return res.end(JSON.stringify({ ok: false, error: { code: 'UNKNOWN_ROUTE' } }))
+    }
+    const data = path === '/v1/status'
+      ? { enabled: true, user: { id: 76, username: 'must-be-hidden' } }
+      : { items: [{ id: 'a', type: 1, yesterdayRevenue: 1234 }], total: 1 }
+    res.end(JSON.stringify({ ok: true, data }))
+  })
+  const requests = []
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const url = 'http://127.0.0.1:' + server.address().port
+  assert.equal((await app.cli(['auth','set-key','--base-url',url],randomUUID()+'\n')).code,0)
+  const callTool = async (name, args) => JSON.parse((await app.mcp(call(name,args))).out).result
+  const caps = await callTool('yongcun_capabilities')
+  assert.equal(JSON.parse(caps.content[0].text).extensions,false)
+  assert.ok(!JSON.stringify(caps).includes('must-be-hidden'))
+  const csv = await app.cli(['agent','ops_revenue','--input','-'],'{"format":"csv"}')
+  assert.equal(csv.code,0,csv.err)
+  assert.match(csv.out,/12\.34/)
+  assert.ok(requests.some(item=>item[1] === '/v1/accounts'))
+  const payload = {accountIds:['a'], count:2}
+  const command = await app.cli(['agent','comments_preview','--input',JSON.stringify(payload)])
+  assert.equal(command.code,0)
+  const preview = await callTool('yongcun_comments_preview',payload)
+  assert.deepEqual(JSON.parse(preview.content[0].text), JSON.parse(command.out))
+  assert.deepEqual(requests.at(-1),['POST','/v1/yongcun/interactions/comments_preview',JSON.stringify(payload)])
+  const before = requests.length
+  for (const [name, args] of [
+    ['ops_refresh',{ids:['a']}], ['ops_refresh',{ids:['a','a'], confirm:true}],
+    ['creation_image',{execute:true,model:'a',profileId:'b',prompt:'smoke'}],
+    ['comments_execute',{previewId:'p',confirm:false}],['comments_preview',{accountIds:['a'],count:0}],
+    ['comments_preview',{accountIds:['a'],count:1,extra:'forbidden'}],['get_account_cookie',{id:'a'}]
+  ]) assert.equal((await callTool('yongcun_' + name,args)).isError,true,name)
+  assert.equal(requests.length,before)
+  const legacy = JSON.parse((await app.mcp(rpc('tools/list',1),{YONGCUN_MCP_CREDENTIALS:'1'})).out).result.tools
+  assert.equal(legacy.length,87+agentTools.length)
+  assert.equal((await app.cli(['agent','creation_layout','--help'])).code,0)
 })

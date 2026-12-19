@@ -3,11 +3,12 @@ import { EXIT_AUTH, EXIT_BUSINESS, EXIT_CONNECTION, mapBridgeErrorToExitCode } f
 export class YongcunCliError extends Error {
   /**
    * @param {string} message
-   * @param {{ code?: string, exitCode?: number, cause?: unknown }} [options]
+   * @param {{ httpStatus?: number, code?: string, exitCode?: number, cause?: unknown }} [options]
    */
   constructor(message, options = {}) {
     super(message)
     this.name = 'YongcunCliError'
+    this.httpStatus = options.httpStatus
     this.code = options.code
     this.exitCode = options.exitCode ?? EXIT_BUSINESS
     if (options.cause !== undefined) {
@@ -82,7 +83,7 @@ export async function request(config, path, options = {}) {
     body = await response.json()
   } catch (error) {
     throw new YongcunCliError(`Bridge 返回非 JSON 响应（HTTP ${response.status}）`, {
-      code: 'INVALID_RESPONSE',
+      httpStatus: response.status, code: 'INVALID_RESPONSE',
       exitCode: EXIT_CONNECTION,
       cause: error
     })
@@ -102,6 +103,7 @@ export async function request(config, path, options = {}) {
       : `HTTP ${response.status}`
 
   throw new YongcunCliError(bridgeMessage, {
+    httpStatus: response.status,
     code: bridgeCode,
     exitCode: mapBridgeErrorToExitCode(bridgeCode)
   })

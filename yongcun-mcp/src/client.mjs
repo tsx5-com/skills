@@ -1,11 +1,12 @@
 export class YongcunMcpError extends Error {
   /**
    * @param {string} message
-   * @param {{ code?: string, cause?: unknown }} [options]
+   * @param {{ httpStatus?: number, code?: string, cause?: unknown }} [options]
    */
   constructor(message, options = {}) {
     super(message)
     this.name = 'YongcunMcpError'
+    this.httpStatus = options.httpStatus
     this.code = options.code
     if (options.cause !== undefined) {
       this.cause = options.cause
@@ -78,7 +79,7 @@ export async function request(config, path, options = {}) {
     body = await response.json()
   } catch (error) {
     throw new YongcunMcpError(`Bridge 返回非 JSON 响应（HTTP ${response.status}）`, {
-      code: 'INVALID_RESPONSE',
+      httpStatus: response.status, code: 'INVALID_RESPONSE',
       cause: error
     })
   }
@@ -96,5 +97,5 @@ export async function request(config, path, options = {}) {
       ? body.error.code
       : undefined
 
-  throw new YongcunMcpError(bridgeMessage, { code: bridgeCode })
+  throw new YongcunMcpError(bridgeMessage, { httpStatus: response.status, code: bridgeCode })
 }

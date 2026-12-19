@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { agentTools, runAgent } from '../../yongcun-cli/src/agent.mjs'
 import { loadConfig } from './config.mjs'
 import { YongcunMcpError, request } from './client.mjs'
 import { mpCookieHeaderToJsonItems } from './cookie-json.mjs'
@@ -61,7 +62,12 @@ const AFTER_PUBLISH_COMMENT_ENTRIES_SCHEMA = {
     '对已发表篇目补留言：每条 commentEntry 各创建一个留言任务，共享同一批篇目；最多 10 条、内容非空且不重复'
 }
 
+// Credentials require a separate, explicitly enabled local MCP configuration.
+const credentialTools = new Set(['yongcun_get_account_cookie', 'yongcun_import_account_from_cookie'])
+const visible = name => !credentialTools.has(name) || process.env.YONGCUN_MCP_CREDENTIALS === '1'
+const workflows = new Map(agentTools.map(tool => ['yongcun_' + tool.name, tool]))
 const TOOLS = [
+  ...agentTools.map(({ name, description, inputSchema }) => ({ name: 'yongcun_' + name, description, inputSchema })),
   {
     name: 'yongcun_status',
     description: '查询 Agent Bridge 与登录状态',
@@ -1824,8 +1830,12 @@ function normalizeScheduleUnit(raw, field) {
 }
 
 async function dispatchTool(name, args) {
+  if (!visible(name)) throw new YongcunMcpError('凭据工具已隔离，请在受信任的本机终端自行操作')
   const config = await getConfig()
 
+  if (workflows.has(name)) {
+    return runAgent(workflows.get(name).name, args, (path, options) => request(config, path, options))
+  }
   switch (name) {
     case 'yongcun_status':
       return request(config, '/v1/status')
@@ -2873,7 +2883,7 @@ async function handleMessage(message) {
   if (method === 'tools/list') {
     return {
       id: /** @type {string | number} */ (id),
-      result: { tools: TOOLS }
+      result: { tools: TOOLS.filter(tool => visible(tool.name)) }
     }
   }
 
