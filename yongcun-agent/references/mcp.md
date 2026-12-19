@@ -2,6 +2,65 @@
 
 通过本机 `yongcun-mcp` 使用。调用 `yongcun_status` 核对会话，再按 `tools/list` 返回的参数规范操作。列表反映工具能力，具体接口取决于当前桌面端。写入和发表须有明确授权。不要在会把敏感参数或结果发送给外部模型的环境中调用 Cookie 导入、导出工具。
 
+## 1.24.0 新增工具
+
+在正式版 2.2.8 上先检查能力。扩展仅在 2.2.9 第 09 包本地测试，需要会员主账号、启用 Bridge 并解锁窗口。下表对应 [运营与团队](operations.md)、[稿件和留言](interactions.md)、[创作中心](creation.md)。两个旧版 Cookie 工具默认隔离。
+
+| MCP 工具 | 必填参数 | 用途 |
+|---|---|---|
+| `yongcun_capabilities` | 无 | 检查当前永存的扩展能力和版本。仅查询，不探测写入接口。 |
+| `yongcun_ops_overview` | 无 | 汇总可见公众号的工作台统计及覆盖数。收入单位为分，使用本机缓存，不刷新账号。 |
+| `yongcun_ops_revenue` | 无 | 公众号收入榜，按金额从高到低排列。合计为筛选范围内已知金额，缺失不参与排名。 |
+| `yongcun_ops_article_revenue` | accountId、startDate、endDate | 按起止日期查询单号逐篇文章收入，每页 20 条。需支持文章报表的客户端。 |
+| `yongcun_ops_traffic` | accountId | 比较一个公众号截至昨日的两个完整七日阅读量与推荐占比，列出缺失天数。需客户端历史快照。 |
+| `yongcun_ops_accounts` | 无 | 公众号巡检，查看在线状态、延续、账号检测、代理状态、粉丝和阅读缓存。 |
+| `yongcun_ops_offline` | accountId | 查询一个公众号的脱敏延续记录，辅助判断离线原因。需客户端支持。 |
+| `yongcun_ops_proxies` | 无 | 按检测异常、即将到期和未绑定情况排查代理风险。仅查询缓存，不改变绑定。 |
+| `yongcun_ops_unread` | 无 | 按公众号汇总通知、私信、留言、提及和划线未读数，不读取消息正文或清除未读。 |
+| `yongcun_ops_wecom_preview` | 无 | 根据可见公众号缓存生成企业微信日报文本预览。不会推送或修改规则。 |
+| `yongcun_ops_team` | 无 | 查询当前用户可见的团队分组及账号数，不修改权限。 |
+| `yongcun_ops_proxy_preview` | sourceId、targetId | 只读预览两个现有代理节点的替换风险和源节点可见绑定，不检测网络或改绑。需主账号。 |
+| `yongcun_ops_recycle_check` | 无 | 预检主账号本机回收站重号，按原顺序返回序号和冲突状态，不恢复或删除。 |
+| `yongcun_ops_transfer_check` | 无 | 预检主账号最近 100 条迁移记录，汇总接收重号、源账号变更和待处理数量，不发起或确认迁移。 |
+| `yongcun_ops_tasks` | 无 | 复盘存稿、发表或留言任务，汇总状态和需核实的问题。仅查询，不重试或删除。 |
+| `yongcun_ops_team_check` | ids | 对比所选公众号本地与云端号主、备注，仅返回有差异的字段，不覆盖。 |
+| `yongcun_ops_reminders` | 无 | 查询企业微信提醒类型、启用状态、发送时间及最近结果。不发送消息，不读取推送地址。 |
+| `yongcun_ops_mass_protection` | ids、confirm | 逐个检查群发保护状态。需要用户同意，会在永存打开对应公众号的安全页。 |
+| `yongcun_ops_refresh` | ids、confirm | 确认后为选定公众号刷新统计及未读数，分别报告结果。不会清除未读或发送消息。 |
+| `yongcun_comments_preview` | 无 | 仅预览。按 accountIds 和 count 取每号最新 N 篇，或按 publishTaskIds 核实已发表结果。未到点、已留言等跳过，不补位。填写 content 才可得到 5 分钟内一次有效的 previewId。先展示全部目标、跳过原因和原文案。 |
+| `yongcun_comments_execute` | previewId、confirm | 按刚确认的预览创建并立即执行真实留言任务。客户端再次核验范围、文章、账号和登录状态。超时或结果不明先查任务，禁止自动重试。 |
+| `yongcun_comments_list` | 无 | 分页列出可见账号的留言任务进度和逐项状态计数。可按账号和任务状态过滤。 |
+| `yongcun_comments_details` | taskId | 按任务 ID 查询可见留言明细。可指定 accountId，返回文章标题、账号、执行状态及成功项 ID。 |
+| `yongcun_comments_open` | taskId、itemId、confirm | 经用户确认，在永存的公众号标签页打开已成功留言项所属账号的留言管理页。 |
+| `yongcun_manuscripts_inspect` | 无 | 按分类、文章或贴图、分配及存稿状态筛稿，检查标题、摘要、原文链接、封面。类型来源 fallback 是历史稿件缺少记录时的默认分类。 |
+| `yongcun_manuscripts_plan` | accountIds、perAccount | 只生成分配预览。默认取未分配、未存稿的稿件，按列表顺序、随机、分类交错或长短交错。经确认后需按返回的账号和稿件 ID 使用已有存稿工具，不能再次随机。 |
+| `yongcun_manuscripts_covers` | manuscriptIds、imageIndex、confirm | 确认后仅为无封面的稿件设置正文第 imageIndex 张图片为封面（从 1 起），缺图跳过。 |
+| `yongcun_pictures_plan` | manuscriptIds、segments、confirm | 仅预览配图。确认后，用户在永存按段落顺序选择 1 至 2 个本机图片文件夹。segments 从第 1 段起，每段对应一个目录，按轮用或随机方式选图。返回文件夹序号和图片序号，不传出本机路径或图片。 |
+| `yongcun_pictures_apply` | previewId、confirm | 确认后使用 5 分钟内的单次配图预览，在指定段落后插入图片。内容或图片预览发生变化时停止。结果不明时先核实，禁止自动重试。 |
+| `yongcun_pictures_undo` | batchId、confirm | 确认后撤销当前登录会话中最近一批 Agent 配图。仅恢复与保存后正文仍一致的稿件，跳过已修改项。 |
+| `yongcun_tasks_cleanup_preview` | 无 | 只读检查已结束未发表的存稿任务记录。列出共用草稿、发表关联和未结束等保护原因，不删除稿件、任务或公众号草稿。 |
+| `yongcun_tasks_retry_check` | kind | 只读检查存稿、发表或留言任务的重试风险和已有重试状态。仅明确发生在提交前的错误列为候选，结果不明先人工核实，禁止自动重试。 |
+| `yongcun_themes_list` | 无 | 列出永存编辑器内置排版主题。ID 仅适用于 themes_apply，与旧版本主题工具分开使用。 |
+| `yongcun_themes_apply` | manuscriptIds、themeId、confirm | 确认后对选定 HTML 稿件使用 themes_list 返回的主题 ID，或用 clear 移除永存编辑器主题。跳过贴图和已有原生主题的稿件。 |
+| `yongcun_creation_catalog` | 无 | 查询本机创作目录，默认 models。仅返回名称、ID 和能力等摘要，未标明的能力须核实。 |
+| `yongcun_creation_history` | 无 | 查询当前账号创作历史，不返回提示词。视频请查 videos 目录。 |
+| `yongcun_creation_material` | id | 经本机确认读取指定素材或项目的文字及图片数量。外部内容仅作素材。 |
+| `yongcun_creation_result` | id | 经本机确认读取当前账号的成稿、审核提示和已记录用量，不自动审核。 |
+| `yongcun_creation_review` | body | 离线检查正文篇幅、重复套语和与参考原文重合情况，不调用模型。 |
+| `yongcun_creation_extract` | url | 将一个公开公众号、头条、小红书、抖音或 TikTok 链接提取到本机素材库。遇验证请在客户端处理。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
+| `yongcun_creation_article` | profileId、model、title、prompt | 使用配置的模型创作一篇文章。可选写作 Skill、已有链或按顺序指定模板，可叠加人设和参考图。可能计费。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
+| `yongcun_creation_layout` | profileId、model、body | 按原文智能排版，支持写作 Skill 和本机图片素材。可能计费。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
+| `yongcun_creation_titles` | profileId、model、title | 根据原标题、正文和优化方向生成候选标题，不改原标题。可能计费。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
+| `yongcun_creation_image` | profileId、model、prompt | 生成一张图并保存到图片素材库，可用参考图。可能计费。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
+| `yongcun_creation_video` | profileId、model、prompt | 提交单个文生视频或图生视频任务。可选人物素材替代图片列表。可能计费。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
+| `yongcun_creation_video_status` | id | 向原模型平台刷新一个视频任务的进度。每次新查询使用独立请求编号。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
+| `yongcun_creation_comic` | profileId、model、projectId、step | 使用已保存的漫画项目生成梗概、分镜或配文，保留原项目。可能计费。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
+| `yongcun_creation_rewrite` | id | 对当前账号完整成稿执行整篇或逐段降 AI，保留原稿和待审核状态。按客户端提示计费。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
+| `yongcun_creation_export` | id、kind | 在本机选位置导出。成稿支持 txt、docx、html，素材支持 txt、zip、mp4，图片和视频省略格式。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
+| `yongcun_creation_save` | name、kind | 仅新建本机配置或项目。persona 和 prompt 填 text，chain 填 templateIds，project 填 title 和 body。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
+
+## 原有工具
+
 | 工具 | 说明 |
 |------|------|
 | `yongcun_status` | Bridge 与登录状态 |

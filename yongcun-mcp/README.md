@@ -1,4 +1,4 @@
-# 永存 MCP 1.23.0
+# 永存 MCP 1.24.0
 
 `yongcun-mcp` 通过标准输入输出（stdio）为支持 MCP 的 AI 助手提供永存工具，涵盖账号与统计、稿件、存稿、发表、留言、代理和公众号素材。服务连接同一台电脑上的永存 Agent Bridge。
 
@@ -15,7 +15,7 @@ npm install -g https://codeload.github.com/tsx5-com/skills/tar.gz/refs/heads/mai
 | 永存桌面端 | 本机配置命令 |
 | --- | --- |
 | Windows x64 | `yongcun auth set-key --base-url http://127.0.0.1:14321` |
-| Mac Apple 芯片、Mac Intel（2.2.8 及 2.2.9 第 06、07 包） | `yongcun auth set-key --base-url http://127.0.0.1:14322` |
+| Mac Apple 芯片、Mac Intel（2.2.8 及 2.2.9 第 06 至 09 包） | `yongcun auth set-key --base-url http://127.0.0.1:14322` |
 
 工具未配置时默认使用 `14321`，桌面端的监听端口可能不同。运行以下命令验证 CLI 的连接。若 MCP 已启动，更新配置后需重启 MCP。
 
@@ -62,3 +62,11 @@ Bridge 驻留在本机，AI 客户端仍可能将工具参数和返回内容发�
 启动后看不到输出通常表示进程正在等待 stdio 请求。若客户端找不到命令，macOS 用 `command -v yongcun-mcp`，Windows 用 `where.exe yongcun-mcp` 检查 PATH。客户端没有继承终端 PATH 时，可把 `command` 设为 Node 可执行文件的绝对路径，在 `args` 数组中放入 MCP 入口文件的绝对路径。入口位于 `npm root -g` 显示的目录下的 `@yongcun/agent/yongcun-mcp/src/index.mjs`。
 
 连接失败时先在同一系统用户下执行 `yongcun auth status --json`。确认永存保持运行，Bridge 已启用。若 CLI 能连接而 MCP 失败，检查 `YONGCUN_BASE_URL` 和 `YONGCUN_API_KEY` 是否覆盖了本机配置。修改后重启 MCP。
+
+## 扩展工具与授权
+
+先调用 `yongcun_capabilities` 检查当前安装包。1.24.0 默认列出 135 项，含 50 项新工具。工具可以列出并不保证桌面端支持执行。详见 [参数和适用版本](../yongcun-agent/references/mcp.md)。
+
+MCP 默认隐藏并拒绝两项 Cookie 导入、导出操作。仅在你完全信任并控制数据去向的隔离本地环境，才可通过给 MCP 进程设置 `YONGCUN_MCP_CREDENTIALS=1` 恢复旧版两项入口。永存自己的权限检查仍然适用，普通运营无需此设置。不要把 Cookie 发送到聊天或外部模型。
+
+请从仓库根目录安装。单独复制 MCP 源码会缺少 CLI 目录内的共享工具定义。

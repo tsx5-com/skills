@@ -1,4 +1,4 @@
-# 永存 CLI 1.23.0
+# 永存 CLI 1.24.0
 
 在本机终端用 `yongcun` 查询公众号、稿件、任务和运营统计。AI 助手可通过 [永存 Skill](../yongcun-agent/SKILL.md) 使用相同命令。支持 MCP 的编辑器可直接配置 [永存 MCP](../yongcun-mcp/README.md)。
 
@@ -16,7 +16,7 @@ yongcun --help
 | 永存桌面端 | 本机配置命令 |
 | --- | --- |
 | Windows x64 | `yongcun auth set-key --base-url http://127.0.0.1:14321` |
-| Mac Apple 芯片、Mac Intel（2.2.8 及 2.2.9 第 06、07 包） | `yongcun auth set-key --base-url http://127.0.0.1:14322` |
+| Mac Apple 芯片、Mac Intel（2.2.8 及 2.2.9 第 06 至 09 包） | `yongcun auth set-key --base-url http://127.0.0.1:14322` |
 
 工具未配置时默认使用 `14321`，桌面端的监听端口可能不同。省略 `--base-url` 时会沿用已保存的地址。若之前选错端口，按上表重新配置后运行以下命令验证连接。
 
@@ -71,3 +71,15 @@ yongcun manuscripts get MANUSCRIPT_ID --json
 - 导入账号须确认归属，传 `--confirm-type self` 或 `--confirm-type written_auth`。仅在本机私有终端处理账号凭据。不要把 API Key、Cookie 和代理密码写入命令历史、对话、日志或仓库。
 - 员工数据按授权分组隔离。远端公众号操作还要求相应账号在线。补留言、排版主题和群发保护检测等功能以当前平台的桌面端接口为准。
 - 退出码 `0` 仍可能包含部分失败，请检查 `errors`、`missing` 和 `skipped`。退出码 `1` 表示参数或业务问题，`2` 表示鉴权失败，`3` 表示连接或响应异常。写入超时后先查询状态，避免重复提交。
+
+## 1.24.0 工作流
+
+```sh
+yongcun agent capabilities
+yongcun agent list
+yongcun agent ops_revenue --help
+yongcun agent ops_revenue --input '{"period":"week","format":"csv"}'
+yongcun agent comments_preview --help
+```
+
+`--input -` 从标准输入读取 JSON。收入命令选择 CSV 时默认在终端输出 CSV 正文，加 `--json` 则保留完整 JSON。示例中的单引号适用于 macOS 终端，Windows 可通过标准输入传递 JSON。查看[运营](../yongcun-agent/references/operations.md)、[稿件和留言](../yongcun-agent/references/interactions.md)、[创作中心](../yongcun-agent/references/creation.md)。
