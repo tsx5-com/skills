@@ -1,6 +1,6 @@
 {
   "name": "@yongcun/cli",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "description": "永存 Agent Bridge CLI，通过本机桌面端查询和管理公众号、稿件及任务",
   "type": "module",
   "bin": {

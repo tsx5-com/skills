@@ -1,4 +1,4 @@
-# 永存 MCP 1.24.0
+# 永存 MCP 1.25.0
 
 `yongcun-mcp` 通过标准输入输出（stdio）为支持 MCP 的 AI 助手提供永存工具，涵盖账号与统计、稿件、存稿、发表、留言、代理和公众号素材。服务连接同一台电脑上的永存 Agent Bridge。
 
@@ -49,6 +49,18 @@ MCP 默认读取当前用户主目录的 `.yongcun/config.json`。文件以明�
 
 Bridge 驻留在本机，AI 客户端仍可能将工具参数和返回内容发送给模型。仅向可信客户端开放必要的工具。不要向模型提交或返回 Cookie、代理密码和 API Key，凭据操作请在本机私有终端自行处理。授权查询不代表授权修改、删除、发表、群发或留言。
 
+## 正文降 AI
+
+在支持本机 stdio MCP 的助手中，先调用 `yongcun_capabilities`，确认 `creation` 包含 `rewrite_text`。永存 2.2.9 和 2.3.0 第 01 包不支持，需配套新版客户端。主账号或员工账号须有服务权限。
+
+调用 `yongcun_rewrite_text` 预览，参数示例如下。
+
+```json
+{"title":"窗台的薄荷","text":"我把窗台上那盆薄荷挪到了门口。","strategy":"auto"}
+```
+
+向用户展示字数、费用和确认方式。用户同意后，在相同参数中加入 `execute: true` 和唯一 `requestId`。成功每篇 0.05 元。解析 `content[0].text` 中的 JSON，直接展示成功结果的完整 `text`，不写入稿库。结果不明只能用同一编号和原参数重查。请关闭正文调试日志，勿在参数中传密钥。详见[正文降 AI](../yongcun-agent/references/creation.md#正文降-ai)。
+
 ## 工具与结果核对
 
 完整的 [MCP 工具名与参数](../yongcun-agent/references/mcp.md) 和 [使用权限](../yongcun-agent/references/access.md) 随 Skill 提供。MCP 使用驼峰参数名，例如 `quickFilter`、`groupId`、`pageSize`。数组、单值和必填项以 `tools/list` 返回的 `inputSchema` 为准。实际可用接口取决于当前桌面端，尤其是主题、群发保护检测和补留言。
@@ -65,7 +77,7 @@ Bridge 驻留在本机，AI 客户端仍可能将工具参数和返回内容发�
 
 ## 扩展工具与授权
 
-先调用 `yongcun_capabilities` 检查当前安装包。1.24.0 默认列出 135 项，含 50 项新工具。工具可以列出并不保证桌面端支持执行。详见 [参数和适用版本](../yongcun-agent/references/mcp.md)。
+先调用 `yongcun_capabilities` 检查当前安装包。1.25.0 默认列出 136 项，含 51 项扩展工具。工具可以列出并不保证桌面端支持执行。详见 [参数和适用版本](../yongcun-agent/references/mcp.md)。
 
 MCP 默认隐藏并拒绝两项 Cookie 导入、导出操作。仅在你完全信任并控制数据去向的隔离本地环境，才可通过给 MCP 进程设置 `YONGCUN_MCP_CREDENTIALS=1` 恢复旧版两项入口。永存自己的权限检查仍然适用，普通运营无需此设置。不要把 Cookie 发送到聊天或外部模型。
 

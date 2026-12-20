@@ -176,3 +176,63 @@ test('shared extension routes, CLI stdin, credentials and confirmation boundarie
   assert.equal(legacy.length,87+agentTools.length)
   assert.equal((await app.cli(['agent','creation_layout','--help'])).code,0)
 })
+
+test('正文降 AI 共用 CLI stdin 和 MCP，长文完整往返，拒绝泄露原文、凭据和原始错误', async t => {
+  const app = await sandbox(t)
+  const key = randomUUID()
+  const text = '原🌿'.repeat(10000)
+  const output = '第一段\n\n' + '改🌿'.repeat(12000) + '\n文末'
+  const args = {text, strategy: 'segmented'}
+  const run = {...args, execute: true, requestId: 'rewrite_01'}
+  const routes = []
+  let denied = false
+  const server = createServer(async (req, res) => {
+    assert.equal(req.headers.authorization, 'Bearer ' + key)
+    routes.push([req.method, req.url])
+    res.setHeader('Content-Type', 'application/json')
+    if (req.url === '/v1/yongcun/capabilities') {
+      return res.end(JSON.stringify({ok: true, data: {apiVersion: 1, creation: ['rewrite_text']}}))
+    }
+    let body = ''
+    req.setEncoding('utf8')
+    for await (const piece of req) body += piece
+    const payload = JSON.parse(body)
+    assert.deepEqual(payload, payload.execute ? run : args)
+    if (denied) {
+      res.writeHead(403)
+      return res.end(JSON.stringify({ok: false, error: {code: 'FORBIDDEN', message: text + key}}))
+    }
+    const data = payload.execute
+      ? {status: 'succeeded', title: '', text: output, priceCents: 5, strategy: args.strategy, requestId: run.requestId}
+      : {preview: true, action: 'rewrite_text', characters: text.length, title: '', strategy: args.strategy,
+        priceCents: 5, confirmation: 'auto', requires: ['execute','requestId']}
+    res.end(JSON.stringify({ok: true, data}))
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+  const url = 'http://127.0.0.1:' + server.address().port
+  assert.equal((await app.cli(['auth','set-key','--base-url',url], key + '\n')).code, 0)
+  const cli = input => app.cli(['agent','rewrite_text','--input','-'], JSON.stringify(input))
+  const mcp = input => app.mcp(call('yongcun_rewrite_text',input))
+  const list = JSON.parse((await app.mcp(rpc('tools/list',1))).out).result.tools
+  const help = JSON.parse((await app.cli(['agent','rewrite_text','--help'])).out)
+  assert.deepEqual(list.find(tool => tool.name === 'yongcun_rewrite_text').inputSchema, help.inputSchema)
+  for (const input of [args, run]) {
+    const command = await cli(input)
+    const rpcResult = await mcp(input)
+    assert.equal(command.code, 0)
+    assert.equal(command.err + rpcResult.err, '')
+    const result = JSON.parse(command.out)
+    assert.deepEqual(JSON.parse(JSON.parse(rpcResult.out).result.content[0].text), result)
+    if (input.execute) assert.equal(result.text, output)
+    else assert.equal(result.characters, 30000)
+    for (const value of [text, key]) assert.ok(!(command.out + rpcResult.out).includes(value))
+  }
+  denied = true
+  const command = await cli(run)
+  const rpcResult = await mcp(run)
+  assert.equal(command.code, 2)
+  assert.equal(JSON.parse(rpcResult.out).result.isError, true)
+  for (const value of [text, key]) assert.ok(!(command.out + command.err + rpcResult.out + rpcResult.err).includes(value))
+  assert.deepEqual(routes, Array(6).fill([['GET','/v1/yongcun/capabilities'], ['POST','/v1/yongcun/creation/rewrite_text']]).flat())
+})

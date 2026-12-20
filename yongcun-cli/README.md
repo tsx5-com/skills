@@ -1,4 +1,4 @@
-# 永存 CLI 1.24.0
+# 永存 CLI 1.25.0
 
 在本机终端用 `yongcun` 查询公众号、稿件、任务和运营统计。AI 助手可通过 [永存 Skill](../yongcun-agent/SKILL.md) 使用相同命令。支持 MCP 的编辑器可直接配置 [永存 MCP](../yongcun-mcp/README.md)。
 
@@ -72,7 +72,24 @@ yongcun manuscripts get MANUSCRIPT_ID --json
 - 员工数据按授权分组隔离。远端公众号操作还要求相应账号在线。补留言、排版主题和群发保护检测等功能以当前平台的桌面端接口为准。
 - 退出码 `0` 仍可能包含部分失败，请检查 `errors`、`missing` 和 `skipped`。退出码 `1` 表示参数或业务问题，`2` 表示鉴权失败，`3` 表示连接或响应异常。写入超时后先查询状态，避免重复提交。
 
-## 1.24.0 工作流
+## 正文降 AI
+
+先运行 `yongcun agent capabilities`。仅当 `creation` 含 `rewrite_text` 时使用。永存 2.2.9 和 2.3.0 第 01 包不支持，需配套新版客户端并开通服务。
+
+```sh
+yongcun agent rewrite_text --help
+yongcun agent rewrite_text --input -
+```
+
+第二条命令从标准输入读取一个 UTF-8 JSON 对象。可通过管道传入，下例仅预览。切勿把私人正文放在命令行参数、日志或调试输出中。
+
+```json
+{"text":"我把窗台上那盆薄荷挪到了门口。","strategy":"segmented"}
+```
+
+核对字数、确认方式和费用。成功每篇 0.05 元。获得用户同意后，在原对象中加入 `execute: true` 与唯一的 `requestId`，仍从标准输入传递。成功时标准输出 JSON 的 `text` 为改写全文。结果不明仅用相同编号与原参数重查。详见[正文降 AI](../yongcun-agent/references/creation.md#正文降-ai)。
+
+## 其他工作流
 
 ```sh
 yongcun agent capabilities

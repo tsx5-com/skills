@@ -2,9 +2,17 @@
 
 通过本机 `yongcun-mcp` 使用。调用 `yongcun_status` 核对会话，再按 `tools/list` 返回的参数规范操作。列表反映工具能力，具体接口取决于当前桌面端。写入和发表须有明确授权。不要在会把敏感参数或结果发送给外部模型的环境中调用 Cookie 导入、导出工具。
 
+## 1.25.0 正文降 AI
+
+仅在 `yongcun_capabilities` 的 `creation` 列表包含 `rewrite_text` 时调用。需配套新版客户端，2.2.9 和 2.3.0 第 01 包不支持。当前主账号或员工须有服务权限。
+
+| MCP 工具 | 必填参数 | 用途 |
+|---|---|---|
+| `yongcun_rewrite_text` | `text`。执行另需 `execute: true`、`requestId` | 给直接提供的正文降 AI。可传 `title`、`strategy`。默认预览，成功每篇 0.05 元。向用户展示完整 `text`，不入稿库。结果不明仅用同一编号和原参数重查。见[操作示例](creation.md#正文降-ai)。 |
+
 ## 1.24.0 新增工具
 
-在正式版 2.2.8 上先检查能力。扩展仅在 2.2.9 第 09 包本地测试，需要会员主账号、启用 Bridge 并解锁窗口。下表对应 [运营与团队](operations.md)、[稿件和留言](interactions.md)、[创作中心](creation.md)。两个旧版 Cookie 工具默认隔离。
+先检查能力。下列扩展需要会员主账号、启用 Bridge 并解锁窗口。下表对应 [运营与团队](operations.md)、[稿件和留言](interactions.md)、[创作中心](creation.md)。两个旧版 Cookie 工具默认隔离。
 
 | MCP 工具 | 必填参数 | 用途 |
 |---|---|---|

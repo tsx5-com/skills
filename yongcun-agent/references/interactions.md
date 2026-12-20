@@ -1,6 +1,6 @@
 # 留言、选稿、配图与任务检查
 
-永存 Agent 1.24.0 增加以下 15 个工具。桌面端需要 **2.2.9 第 09 包（仅本地测试）**，支持 Windows、Mac Apple 芯片和 Mac Intel。请用有效会员主账号登录，解除隐私锁并启用 Agent Bridge。仅操作当前主账号有权使用、且在会员数量限额内的公众号。
+永存 Agent 1.24.0 增加以下 15 个工具。支持 Windows、Mac Apple 芯片和 Mac Intel。请用有效会员主账号登录，解除隐私锁并启用 Agent Bridge。先检查 `capabilities` 中的 `interactions` 列表，仅操作当前主账号有权使用、且在会员数量限额内的公众号。
 
 先运行 `yongcun agent capabilities`，确认 `extensions` 为 `true` 且 `interactions` 包含所需名称。线上 2.2.8 没有这组扩展。若缺少工具就告知用户，不改用会直接创建任务的旧命令进行预览。
 

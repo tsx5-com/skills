@@ -1,6 +1,6 @@
 import { operations } from './operations.mjs'
 import { interactions } from './interactions.mjs'
-import { creation } from './creation.mjs'
+import { creation, rewriteText } from './creation.mjs'
 
 const ids = { type: 'array', uniqueItems: true, minItems: 1, maxItems: 20,
   items: { type: 'string', pattern: '^[-a-zA-Z0-9_]{1,128}$' }, description: '当前可见的公众号 ID 列表' }
@@ -42,7 +42,7 @@ export const agentTools = [
   accountTool('reminders', '查询企业微信提醒类型、启用状态、发送时间及最近结果。不发送消息，不读取推送地址。', schema({})),
   accountTool('mass_protection', '逐个检查群发保护状态。需要用户同意，会在永存打开对应公众号的安全页。', schema({ ids, confirm })),
   accountTool('refresh', '确认后为选定公众号刷新统计及未读数，分别报告结果。不会清除未读或发送消息。', schema({ ids, confirm })),
-  ...interactions, ...creation
+  ...interactions, ...creation, rewriteText
 ]
 const toolsByName = new Map(agentTools.map(t => [t.name,t]))
 

@@ -19,6 +19,77 @@ const common = {
   requestId:{...text(96,'执行必填。每个独立任务使用唯一编号，重查原任务不得更换'),minLength:8,pattern:'^[A-Za-z0-9_-]+$'}
 }
 
+const unavailable = '当前客户端或账号未开放正文降 AI。请检查权限并更新配套客户端，2.2.9 和 2.3.0 第 01 包不支持此功能。'
+const unconfirmed = '正文降 AI 结果未确认。只可用同一 requestId 和原参数重查，禁止更换编号或自动重试。'
+const rewriteErrors = new Map([
+  ['REWRITE_DISABLED', '请在永存中开启 Agent 正文降 AI。'],
+  ['REWRITE_NOT_APPROVED', '当前账号尚未开通降 AI 服务。'],
+  ['REWRITE_BALANCE', '降 AI 服务余额不足。'],
+  ['REWRITE_INVALID', '请核对降 AI 正文、标题和策略。'],
+  ['REWRITE_FAILED', '降 AI 服务已确认失败，费用已释放。'],
+  ['REWRITE_UNCONFIRMED', unconfirmed],
+  ['REWRITE_REQUEST_CHANGED', '请核对原账号、请求编号和文章参数，禁止换号重试。'],
+  ['REWRITE_RESULT_INVALID', '服务已完成，返回内容未通过校验，可能已扣费。请核对账单，勿重复提交。'],
+  ['REQUEST_CONFLICT', '该编号的降 AI 请求正在处理，勿重复提交。'],
+  ['CANCELLED', '已取消正文降 AI。'],
+  ['MISSING_API_KEY', '请在本机终端使用 yongcun auth set-key 配置连接。'],
+  ['UNAUTHORIZED', '请核对本机 Bridge 连接配置和登录状态。'],
+  ['FORBIDDEN', '请核对当前账号的降 AI 权限和客户端锁定状态。']
+])
+
+// Bridge 错误可能含正文或凭据。保留 CLI 的退出码，只向调用方提供固定提示。
+async function rewriteRequest(request, path, options) {
+  try {
+    return await request(path, options)
+  } catch (error) {
+    const message = rewriteErrors.get(error?.code) ?? (options?.body?.execute ? unconfirmed : '未能预览正文降 AI，请检查本机连接和服务权限。')
+    if (!(error instanceof Error)) throw Error(message)
+    error.message = message
+    throw error
+  }
+}
+
+// 粘贴的正文直接返回给用户，与按成稿 ID 保存新稿的 creation_rewrite 分开。
+export const rewriteText = {
+  name: 'rewrite_text',
+  description: '对助手刚写的文章或用户给出的正文降 AI，成功每篇从主账号扣 0.05 元，直接展示返回的全文，不写稿库。默认仅预览，用户授权后用原参数加 execute=true 和唯一 requestId 执行。超时只可用原编号和原参数重查。禁止记录正文或传入凭据。',
+  inputSchema: {
+    type: 'object', required: ['text'], additionalProperties: false,
+    properties: {
+      text: {...text(30000, '待处理正文，最多 30000 个 UTF-16 代码单元'), pattern: '\\S'},
+      title: {type: 'string', maxLength: 200, pattern: '^[^\\r\\n\\u2028\\u2029]*$', description: '可选单行标题'},
+      strategy: choice('auto','segmented'),
+      execute: {type: 'boolean', default: false, description: '默认预览。确认费用并取得授权后才可执行，是否弹窗以预览 confirmation 为准'},
+      requestId: common.requestId
+    }
+  },
+  async run(args, request) {
+    if (args.execute && !args.requestId) throw Error('执行正文降 AI 须提供 requestId')
+    if ([args.text, args.title ?? ''].some(value => /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\ud800-\udfff]/u.test(value))) {
+      throw Error('请清理正文和标题中的无效字符')
+    }
+    const caps = await rewriteRequest(request, '/v1/yongcun/capabilities')
+    if (caps?.apiVersion !== 1 || !Array.isArray(caps.creation) || !caps.creation.includes('rewrite_text')) {
+      throw Error(unavailable)
+    }
+    const result = await rewriteRequest(request, '/v1/yongcun/creation/rewrite_text', {method: 'POST', body: args})
+    if (!args.execute) {
+      if (result?.preview !== true || result.action !== 'rewrite_text' ||
+          !['ask','auto'].includes(result.confirmation) || result.characters !== args.text.length ||
+          !Number.isSafeInteger(result.priceCents) || result.priceCents < 0) {
+        throw Error('正文降 AI 预览无效，请暂停操作。')
+      }
+      const {preview, action, title, strategy, characters, priceCents, confirmation, requires} = result
+      return {preview, action, title, strategy, characters, priceCents, confirmation, requires}
+    }
+    if (result?.status !== 'succeeded' || result.requestId !== args.requestId || typeof result.text !== 'string' || !result.text.trim()) {
+      throw Error(unconfirmed)
+    }
+    const {status, title, text, strategy, requestId, priceCents} = result
+    return {status, title, text, strategy, requestId, priceCents}
+  }
+}
+
 function check(value, schema, key) {
   if (schema.type==='array') {
     if (!Array.isArray(value) || value.length<schema.minItems || value.length>schema.maxItems) throw Error(key+' 数量无效')
