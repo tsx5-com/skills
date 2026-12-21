@@ -2,9 +2,13 @@
 
 通过本机 `yongcun-mcp` 使用。调用 `yongcun_status` 核对会话，再按 `tools/list` 返回的参数规范操作。列表反映工具能力，具体接口取决于当前桌面端。写入和发表须有明确授权。不要在会把敏感参数或结果发送给外部模型的环境中调用 Cookie 导入、导出工具。
 
-## 1.25.0 正文降 AI
+## 1.26.0 本机连接
 
-仅在 `yongcun_capabilities` 的 `creation` 列表包含 `rewrite_text` 时调用。需配套新版客户端，2.2.9 和 2.3.0 第 01 包不支持。当前主账号或员工须有服务权限。
+优先用[随 Skill 提供的启动脚本](launcher.md)。在永存启用 Agent Bridge，已有有效配置时直接连接。若界面有「授权本机助手」，可在永存内一次确认，自动保存到当前系统用户的 `~/.yongcun/config.json`。没有按钮时见[首次接入](../SKILL.md#首次接入)。服务停用时无需重新输入密钥。每次调用工具时读取最新配置。显式指定不同地址时不复用文件里的密钥，详见[错误排查](access.md#错误排查)。
+
+## 正文降 AI
+
+仅在 `yongcun_capabilities` 的 `creation` 列表包含 `rewrite_text` 时调用。需配套新版客户端。当前主账号或员工须有服务权限。
 
 | MCP 工具 | 必填参数 | 用途 |
 |---|---|---|
@@ -12,7 +16,7 @@
 
 ## 1.24.0 新增工具
 
-先检查能力。下列扩展需要会员主账号、启用 Bridge 并解锁窗口。下表对应 [运营与团队](operations.md)、[稿件和留言](interactions.md)、[创作中心](creation.md)。两个旧版 Cookie 工具默认隔离。
+先检查能力。配套新版按当前登录账号的桌面功能权限、可见范围和解锁状态判断。旧版可能仅向会员主账号开放部分扩展。若 `creation` 不含 `extract`，只说明「当前账号暂不能使用素材提取」，不预览、不执行、不建议换账号。下表对应 [运营与团队](operations.md)、[稿件和留言](interactions.md)、[创作中心](creation.md)。两个旧版 Cookie 工具默认隔离。
 
 | MCP 工具 | 必填参数 | 用途 |
 |---|---|---|
@@ -27,12 +31,12 @@
 | `yongcun_ops_unread` | 无 | 按公众号汇总通知、私信、留言、提及和划线未读数，不读取消息正文或清除未读。 |
 | `yongcun_ops_wecom_preview` | 无 | 根据可见公众号缓存生成企业微信日报文本预览。不会推送或修改规则。 |
 | `yongcun_ops_team` | 无 | 查询当前用户可见的团队分组及账号数，不修改权限。 |
-| `yongcun_ops_proxy_preview` | sourceId、targetId | 只读预览两个现有代理节点的替换风险和源节点可见绑定，不检测网络或改绑。需主账号。 |
-| `yongcun_ops_recycle_check` | 无 | 预检主账号本机回收站重号，按原顺序返回序号和冲突状态，不恢复或删除。 |
+| `yongcun_ops_proxy_preview` | sourceId、targetId | 只读预览两个现有代理节点的替换风险和源节点可见绑定，不检测网络或改绑。限主账号及授权范围内的员工管理员。 |
+| `yongcun_ops_recycle_check` | 无 | 主账号或员工管理员预检当前可见回收站重号，按原顺序返回序号和冲突状态，不恢复或删除。 |
 | `yongcun_ops_transfer_check` | 无 | 预检主账号最近 100 条迁移记录，汇总接收重号、源账号变更和待处理数量，不发起或确认迁移。 |
 | `yongcun_ops_tasks` | 无 | 复盘存稿、发表或留言任务，汇总状态和需核实的问题。仅查询，不重试或删除。 |
-| `yongcun_ops_team_check` | ids | 对比所选公众号本地与云端号主、备注，仅返回有差异的字段，不覆盖。 |
-| `yongcun_ops_reminders` | 无 | 查询企业微信提醒类型、启用状态、发送时间及最近结果。不发送消息，不读取推送地址。 |
+| `yongcun_ops_team_check` | ids | 主账号对比所选公众号本地与云端号主、备注，仅返回有差异的字段，不覆盖。 |
+| `yongcun_ops_reminders` | 无 | 主账号查询企业微信提醒类型、启用状态、发送时间及最近结果。不发送消息，不读取推送地址。 |
 | `yongcun_ops_mass_protection` | ids、confirm | 逐个检查群发保护状态。需要用户同意，会在永存打开对应公众号的安全页。 |
 | `yongcun_ops_refresh` | ids、confirm | 确认后为选定公众号刷新统计及未读数，分别报告结果。不会清除未读或发送消息。 |
 | `yongcun_comments_preview` | 无 | 仅预览。按 accountIds 和 count 取每号最新 N 篇，或按 publishTaskIds 核实已发表结果。未到点、已留言等跳过，不补位。填写 content 才可得到 5 分钟内一次有效的 previewId。先展示全部目标、跳过原因和原文案。 |

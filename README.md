@@ -8,7 +8,21 @@
 | [Skill](yongcun-agent/SKILL.md) | 指导 AI 助手选择命令、核对权限和任务结果 | `yongcun-agent` |
 | [MCP](yongcun-mcp/README.md) | 供支持 MCP 的客户端通过标准输入输出调用 | `yongcun-mcp` |
 
-## 1.25.0 可以做什么
+## 1.26.0 快速连接
+
+已装好工具和 Skill 的用户，可以直接对 WorkBuddy 等支持本机工具的助手说下面这句话。
+
+> 请用永存检查连接和当前账号的可用功能。只查状态，不读取稿件或执行任务。
+
+1. 在同一台电脑、同一个系统用户下打开永存并登录。在「系统设置 → Agent Bridge」启用服务，等状态显示运行中。
+2. **已连接的用户可以直接使用。** 首次连接时，如果页面有「授权本机助手」，点击后核对提示并选择「允许连接」。永存会自动保存实际地址和密钥，后续无需重复输入。
+3. 助手通过 [Skill 启动脚本](yongcun-agent/references/launcher.md) 查找 WorkBuddy 安装的工具，无需手动设置 PATH。授权成功后，让助手重新检查状态。
+
+「授权本机助手」需要配套桌面端，当前尚未公开推送。升级工具包不会给旧客户端添加按钮。没有该按钮时可继续使用已有连接，首次配置见[旧版手动接入](yongcun-cli/README.md#旧版手动接入)。
+
+**授权范围**　连接信息以明文保存在当前系统用户的 `~/.yongcun/config.json`。同一用户下能读取该文件的程序可共用连接，请只在可信电脑上授权。若提示「重新授权」，确认后会生成新密钥，旧密钥失效，单独配置旧密钥的工具也需更新。
+
+## 可以做什么
 
 现在可以让助手先写文章，也可以直接贴入已有正文，用永存降 AI 后在对话里读到**完整改写稿**。无需先把文章存入永存，改写结果也不会自动写入稿库。这个功能已放进现有的 `yongcun-agent` 综合 Skill，无需另装一个 Skill。
 
@@ -22,60 +36,40 @@
 | 辅助创作 | 看看有哪些写作 Skill 和模型。先预览方案，再按我选的人设写稿、排版、生成图片或视频。 | [创作中心](yongcun-agent/references/creation.md) |
 | 安全核对 | 预检代理替换、账号恢复和迁移冲突，检查失败任务是否适合重试。 | [全部 MCP 工具](yongcun-agent/references/mcp.md) |
 
-**先看版本**　正文降 AI 需要工具包 1.25.0 和配套新版永存。**2.2.9 和 2.3.0 第 01 包均不支持正文降 AI**。安装工具包不会更新桌面端。以 `yongcun agent capabilities` 返回的 `creation` 列表中出现 `rewrite_text` 为准。主账号须先在「创作中心 → 排版降AI → 降AI设置」开通服务。使用时请登录并解锁有权限的主账号或员工账号。员工的这项授权不扩展到其他创作工具。
+**可用范围**　请先查看 `yongcun agent capabilities`。员工可在授权范围内使用账号、稿件和任务等基础查询。主账号开通服务后，有权限的主账号或员工可在 `creation` 包含 `rewrite_text` 时直接处理正文。配套新版按当前账号在永存中的功能权限、可见分组和资料范围检查创作及运营操作。旧版可能只向主账号提供相关扩展，请以实际返回的能力为准。缺少 `extract` 时，当前账号不能使用 Agent 提取素材。
 
 **执行前确认**　批量留言和配图会先生成单次预览。调用模型、写入、导出或执行留言前，请查看目标和可能的费用，按永存提示确认。企业微信日报只生成草稿，任务检查不会删除或重试。旧版发表、补留言命令仍可能直接执行，勿用来试连。
 
 [官网接入教程](https://api.ykt.cc/agent) · [更新记录](CHANGELOG.md) · [权限说明](yongcun-agent/references/access.md)
 
-## 安装并连接
+## 安装和更新
 
-适用于运行永存的 Windows x64、Mac Apple 芯片和 Mac Intel 电脑。请使用 Node.js 18 或更高版本，推荐仍在维护的 LTS 版本。CLI 和 MCP 仅依赖 Node.js 内置模块。
+支持 Windows x64、Mac Apple 芯片和 Mac Intel。需要 Node.js 18 或更高版本和 npm。CLI、MCP 仅使用 Node.js 内置模块。已安装的助手可能自带 Node.js。
 
-1. 打开永存并登录。在「设置 → Agent Bridge」中启用服务，生成本机 API Key。
-2. 在这台电脑的终端安装 CLI 和 MCP。下面的命令从本仓库 main 分支获取两项工具。
+在允许助手安装本机工具的环境中，可以请助手按以下步骤安装。第一条命令从官方仓库获取 CLI 和 MCP，第二条安装 Skill。全局安装须先征得用户同意。如果助手支持导入技能目录，也可以将完整的 `yongcun-agent` 文件夹导入该助手，保留 `scripts` 和 `references`。单独导入 Skill 不会安装 CLI 和 MCP。
 
-   ```sh
-   npm install -g https://codeload.github.com/tsx5-com/skills/tar.gz/refs/heads/main
-   yongcun --version
-   ```
+```sh
+npm install -g https://codeload.github.com/tsx5-com/skills/tar.gz/refs/heads/main
+npx skills add tsx5-com/skills --skill yongcun-agent -g
+```
 
-3. 按平台选择下表中的一条命令，在本机终端运行，按提示输入 Key。输入时不会显示字符。
-
-   | 永存桌面端 | 本机配置命令 |
-   | --- | --- |
-   | Windows x64 | `yongcun auth set-key --base-url http://127.0.0.1:14321` |
-   | Mac Apple 芯片、Mac Intel（2.2.8 及 2.2.9 第 06 至 09 包） | `yongcun auth set-key --base-url http://127.0.0.1:14322` |
-
-   工具未配置时默认使用 `14321`，桌面端的监听端口可能不同。其他版本请先核对永存的 Bridge 地址。保存配置后，检查登录状态并尝试只读查询。
-
-   ```sh
-   yongcun auth status --json
-   yongcun accounts list --page-size 5 --json
-   ```
-
-4. 使用支持 Skills 的助手时，按需安装 Skill，选择目标应用并重启助手。也可手动复制整个 `yongcun-agent` 目录到助手的技能目录。
-
-   ```sh
-   npx skills add tsx5-com/skills --skill yongcun-agent -g
-   ```
-
-可以试着说「用永存列出前五个公众号，只显示名称和在线状态」。如果只用命令行，可跳过第 4 步。
+更新时请同时更新工具包和 Skill。让助手重新加载 Skill，已运行的旧版 MCP 进程也需重新启动以载入新代码。随后按[快速连接](#1260-快速连接)检查授权。
 
 ### 连接后先检查可用功能
 
+以下命令由助手执行。找不到全局命令时，请助手改用[本机启动脚本](yongcun-agent/references/launcher.md)。
+
 ```sh
+yongcun auth status --json
 yongcun agent capabilities
 yongcun agent list
-yongcun agent ops_overview
-yongcun agent comments_preview --help
 ```
 
-重新执行安装命令可更新 CLI 与 MCP。Skill 也需更新，之后重启助手。工具包使用同一份工作流代码，源码方式运行时保留仓库中的 CLI 和 MCP 两个目录。只有需要使用指令文件时才单独复制完整的 `yongcun-agent` 目录。
+可以试着说「用永存列出前五个可见公众号，只显示名称和在线状态」。工具清单展示的是安装包提供的命令，执行范围取决于当前登录账号。
 
 ### 使用 MCP
 
-将以下条目合并到客户端的 MCP 设置中，保留已有服务。使用相同的本机用户启动，默认共用 CLI 保存的配置。
+将以下条目合并到客户端的 MCP 设置中，保留已有服务。使用相同的本机用户启动，默认共用永存与 CLI 的连接配置。
 
 ```json
 {
@@ -85,13 +79,13 @@ yongcun agent comments_preview --help
 }
 ```
 
-MCP 使用 stdio，直接运行后会等待消息。连接成功后先调用 `yongcun_status`。客户端若找不到全局命令，使用 `node` 作为 command，将 `npm root -g` 输出目录下的 `@yongcun/agent/yongcun-mcp/src/index.mjs` 绝对路径作为唯一参数。修改 Key 后重启 MCP 服务。
+MCP 使用 stdio，启动后等待消息。请先调用 `yongcun_status` 和 `yongcun_capabilities`。若找不到全局命令，参照[启动说明](yongcun-agent/references/launcher.md)使用 Node.js 绝对路径和 `launch.mjs --mcp`。从 1.26.0 起，MCP 每次调用工具时重新读取连接配置。更新本机授权后无需重启。
 
 默认提供 136 个 MCP 工具。Cookie 导入和导出已从普通会话隔离，仅限受信任的本机环境单独启用。详见 [MCP 使用说明](yongcun-mcp/README.md)。
 
 ### 在本机用豆包处理正文
 
-1. 在运行永存的同一台电脑上完成上述安装与连接。密钥仅在自己的终端按提示输入，不发给豆包。
+1. 在运行永存的同一台电脑上完成上述安装与连接。不要向豆包发送密钥或配置文件。
 2. 在支持「本地电脑」的豆包工作模式中，使用现有综合 Skill 和本地 CLI。若你的助手支持本机 stdio MCP，也可配置 `yongcun-mcp`。只有普通聊天或云端执行环境时，无法直接访问这台电脑的永存。请勿向公网开放 Bridge。
 3. 先问「请检查本机永存是否支持 `rewrite_text`，只检查能力，先不要处理文章。」看到支持后，可以让豆包直接处理它刚写的文章。
 
@@ -116,13 +110,16 @@ MCP 使用 stdio，直接运行后会等待消息。连接成功后先调用 `yo
 
 | 反馈 | 处理 |
 | --- | --- |
-| 找不到命令 | 新开终端，确认 npm 全局命令目录在 PATH 中。 |
-| 无法连接 | 确认同机的永存和 Bridge 正在运行。若 Mac 曾用默认端口，按上表重新保存地址和 Key，再重启 MCP。 |
-| 401 / 403 | 核对 Key 和当前账号权限。微信登录失效时，在永存内重新登录目标公众号。 |
+| 找不到命令 | 让助手使用 [Skill 启动脚本](yongcun-agent/references/launcher.md)。若提示缺少工具包，先补装 CLI 和 MCP。 |
+| 无法连接 | 检查永存是否运行、是否登录及 Agent Bridge 是否启用。服务停止时重填密钥无效。 |
+| 未授权或 Bridge 返回 401 | 在永存核对本机助手授权。旧版按[手动接入](yongcun-cli/README.md#旧版手动接入)操作。若是公众号登录失效，仅在永存重新登录该公众号。 |
+| 只有 MCP 失败 | 检查是否保留旧的地址或密钥覆盖项。详见 [MCP 连接排查](yongcun-mcp/README.md#连接排查)。 |
+| 403 或缺少某项能力 | 停止该操作，说明当前账号的可用范围。重新授权连接不会增加业务权限。 |
+
 | 404 / 503 | 核对资源编号、登录状态和桌面端版本。接口缺失时停止操作，避免反复提交。 |
 
 ## 开发与许可
 
-当前版本为 **1.25.0**。从本仓库运行 `npm test`，测试使用临时目录、随机生成的测试值和模拟 Bridge，不需要真实账号。运行 `node yongcun-cli/src/index.mjs --help` 查看命令。可用 `npm uninstall -g @yongcun/agent` 移除全局命令，配置和独立安装的 Skill 需另行管理。
+当前版本为 **1.26.0**。从本仓库运行 `npm test`，测试使用临时目录、随机生成的测试值和模拟 Bridge，不需要真实账号。运行 `node yongcun-cli/src/index.mjs --help` 查看命令。可用 `npm uninstall -g @yongcun/agent` 移除全局命令，配置和独立安装的 Skill 需另行管理。
 
 基于 [montisan/skills](https://github.com/montisan/skills/tree/4c9cb55b1ee15b6207682e1d3635f570b0ebafe5) 的 Skill 及同作者的 CLI、MCP 1.23.0（源码修订 `fbbe05b`）适配。保留原作者版权及 [MIT 许可](LICENSE)。详见 [变更记录](CHANGELOG.md)。

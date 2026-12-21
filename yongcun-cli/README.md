@@ -1,30 +1,33 @@
-# 永存 CLI 1.25.0
+# 永存 CLI 1.26.0
 
 在本机终端用 `yongcun` 查询公众号、稿件、任务和运营统计。AI 助手可通过 [永存 Skill](../yongcun-agent/SKILL.md) 使用相同命令。支持 MCP 的编辑器可直接配置 [永存 MCP](../yongcun-mcp/README.md)。
 
 ## 安装与登录
 
-准备一台已安装并登录[永存桌面端](https://api.ykt.cc/)的 Windows x64、Mac Apple 芯片或 Mac Intel 电脑。需要 Node.js 18 或以上版本及 npm。以下命令从 GitHub 主分支全局安装 CLI 和 MCP。
+Windows x64、Mac Apple 芯片和 Mac Intel 需要 Node.js 18 或以上版本及 npm。已安装 CLI 的 WorkBuddy 等助手应优先使用 [Skill 启动脚本](../yongcun-agent/references/launcher.md)，无需修改 PATH。安装或更新 CLI 和 MCP 可使用以下命令。
 
 ```sh
 npm install -g https://codeload.github.com/tsx5-com/skills/tar.gz/refs/heads/main
-yongcun --help
 ```
 
-在永存「设置 → Agent Bridge」启用服务并生成 API Key。在本机私有终端运行与平台对应的一条命令，按提示输入密钥。
+1. 登录本机[永存桌面端](https://api.ykt.cc/)，在「系统设置 → Agent Bridge」启用服务。已有有效连接可以直接使用。
+2. 首次接入时，若有「授权本机助手」按钮，点击后核对提示，选择「允许连接」。永存自动保存实际地址和密钥。该按钮随桌面端更新提供，当前尚未公开推送。
+3. 用 `yongcun auth status --json` 检查登录状态，再用 `yongcun agent capabilities` 查看可用功能。无法连接时先确认服务是否运行，避免重复输入密钥。
 
-| 永存桌面端 | 本机配置命令 |
+连接信息以明文保存在当前系统用户的 `~/.yongcun/config.json`。同一用户下能读该文件的程序可共用连接。请只在可信电脑上授权，勿上传该文件。确认重新生成密钥会使原密钥失效。MCP 1.26.0 会在下次工具调用时读取新配置。
+
+### 旧版手动接入
+
+只有没有「授权本机助手」按钮且尚无有效配置时才需要此步骤。在永存中启用服务并生成密钥。由用户在本机私有终端按永存显示的服务地址执行一条命令，在隐藏输入的提示中填写密钥。不要把密钥传给助手。
+
+| 常见平台 | 以桌面端显示的实际地址为准 |
 | --- | --- |
 | Windows x64 | `yongcun auth set-key --base-url http://127.0.0.1:14321` |
-| Mac Apple 芯片、Mac Intel（2.2.8 及 2.2.9 第 06 至 09 包） | `yongcun auth set-key --base-url http://127.0.0.1:14322` |
+| Mac Apple 芯片、Mac Intel | `yongcun auth set-key --base-url http://127.0.0.1:14322` |
 
-工具未配置时默认使用 `14321`，桌面端的监听端口可能不同。省略 `--base-url` 时会沿用已保存的地址。若之前选错端口，按上表重新配置后运行以下命令验证连接。
+命令找不到时，可将上表中的 `yongcun` 替换为[本机启动脚本](../yongcun-agent/references/launcher.md)的调用方式。省略 `--base-url` 时优先沿用已保存的地址。配置一次后即可复用。
 
-```sh
-yongcun auth status --json
-```
-
-地址和明文密钥保存在当前用户主目录的 `.yongcun/config.json`。请限制文件访问权限，切勿上传、提交或粘贴到聊天。CLI 需要永存保持运行。修改密钥后，重新启动使用同一配置的 MCP 进程。
+### 按需安装 Skill
 
 如果需要让 AI 助手自动选择命令，再安装 Skill 并新开对话。
 
@@ -74,7 +77,7 @@ yongcun manuscripts get MANUSCRIPT_ID --json
 
 ## 正文降 AI
 
-先运行 `yongcun agent capabilities`。仅当 `creation` 含 `rewrite_text` 时使用。永存 2.2.9 和 2.3.0 第 01 包不支持，需配套新版客户端并开通服务。
+先运行 `yongcun agent capabilities`。仅当 `creation` 含 `rewrite_text` 时使用。已开通服务且有相应权限的主账号和员工均可直接处理正文。
 
 ```sh
 yongcun agent rewrite_text --help
@@ -90,6 +93,8 @@ yongcun agent rewrite_text --input -
 核对字数、确认方式和费用。成功每篇 0.05 元。获得用户同意后，在原对象中加入 `execute: true` 与唯一的 `requestId`，仍从标准输入传递。成功时标准输出 JSON 的 `text` 为改写全文。结果不明仅用相同编号与原参数重查。详见[正文降 AI](../yongcun-agent/references/creation.md#正文降-ai)。
 
 ## 其他工作流
+
+员工可以在授权范围内查询账号、稿件和任务。配套新版按当前账号的桌面功能权限及可见范围提供创作和运营工具，旧版可能只向主账号开放部分功能。如果 `creation` 不包含 `extract`，仅说明「当前账号暂不能使用素材提取」，停止调用。
 
 ```sh
 yongcun agent capabilities
