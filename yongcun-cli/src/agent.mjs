@@ -18,8 +18,8 @@ const capabilities = {
     try {
       const available = await request('/v1/yongcun/capabilities')
       if (available?.apiVersion !== 1) throw Error('不支持此扩展版本')
-      const { platform, arch, version, operations, interactions, creation } = available
-      return { ...base, extensions: true, platform, arch, version, operations, interactions, creation }
+      const { platform, arch, version, operations, interactions, creation, management } = available
+      return { ...base, extensions: true, platform, arch, version, operations, interactions, creation, management }
     } catch (error) {
       if (!['NOT_FOUND','ROUTE_NOT_FOUND','UNSUPPORTED_FEATURE'].includes(error.code) && error.httpStatus !== 404) throw error
       return { ...base, extensions: false, reason: '当前桌面端仅支持原有接口，可使用基础运营汇总。' }
@@ -38,8 +38,8 @@ function accountTool(action, description, inputSchema) {
 
 export const agentTools = [
   capabilities, ...operations,
-  accountTool('team_check', '对比所选公众号本地与云端号主、备注，仅返回有差异的字段，不覆盖。', schema({ ids: { ...ids, maxItems: 50 } })),
-  accountTool('reminders', '查询企业微信提醒类型、启用状态、发送时间及最近结果。不发送消息，不读取推送地址。', schema({})),
+  accountTool('team_check', '主账号对比所选公众号本地与云端号主、备注，仅返回有差异的字段，不覆盖。', schema({ ids: { ...ids, maxItems: 50 } })),
+  accountTool('reminders', '主账号查询企业微信提醒类型、启用状态、发送时间及最近结果。不发送消息，不读取推送地址。', schema({})),
   accountTool('mass_protection', '逐个检查群发保护状态。需要用户同意，会在永存打开对应公众号的安全页。', schema({ ids, confirm })),
   accountTool('refresh', '确认后为选定公众号刷新统计及未读数，分别报告结果。不会清除未读或发送消息。', schema({ ids, confirm })),
   ...interactions, ...creation, rewriteText

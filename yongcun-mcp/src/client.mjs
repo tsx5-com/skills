@@ -1,3 +1,4 @@
+import { managementRequest } from '../../yongcun-cli/src/management.mjs'
 export class YongcunMcpError extends Error {
   /**
    * @param {string} message
@@ -43,6 +44,10 @@ function buildUrl(baseUrl, path, query) {
  * @param {{ query?: Record<string, string | number | undefined>, auth?: boolean, method?: string, body?: Record<string, unknown> }} [options]
  */
 export async function request(config, path, options = {}) {
+  return managementRequest(send, YongcunMcpError, config, path, options)
+}
+
+async function send(config, path, options = {}) {
   const auth = options.auth !== false
   const method = options.method ?? 'GET'
   const url = buildUrl(config.baseUrl, path, options.query)

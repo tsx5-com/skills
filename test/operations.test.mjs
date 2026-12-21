@@ -200,7 +200,7 @@ test('只返回可见分组，任务复盘不输出原始错误或触发重试',
   assert.equal(legacy.available, false)
 })
 
-test('代理替换、回收站与迁移预检只调用主账号只读扩展，拒绝访问不降级', async () => {
+test('代理替换、回收站与迁移预检只调用当前账号获准的只读扩展，拒绝访问不降级', async () => {
   for (const action of ['proxy_preview', 'recycle_check', 'transfer_check']) {
     const args = action === 'proxy_preview' ? { sourceId: 'old', targetId: 'new', page: 2 } : { page: 2 }
     const response = await report(action, args, {

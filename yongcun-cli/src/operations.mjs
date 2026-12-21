@@ -355,7 +355,7 @@ function teamPreview(action) {
       return await request(base + action, { query: args })
     } catch (error) {
       if (!unsupported(error)) throw error
-      return { available: false, reason: '客户端未提供此预检或记录不可见。请在永存主账号中核实。' }
+      return { available: false, reason: '客户端未提供此预检或记录不可见。请在永存中核对当前账号的权限与记录。' }
     }
   }
 }
@@ -379,10 +379,10 @@ export const operations = [
   tool('unread', '按公众号汇总通知、私信、留言、提及和划线未读数，不读取消息正文或清除未读。', { ...scope, ...paging }, withAccounts(unread)),
   tool('wecom_preview', '根据可见公众号缓存生成企业微信日报文本预览。不会推送或修改规则。', scope, withAccounts(wecomPreview)),
   tool('team', '查询当前用户可见的团队分组及账号数，不修改权限。', paging, session(team)),
-  tool('proxy_preview', '只读预览两个现有代理节点的替换风险和源节点可见绑定，不检测网络或改绑。需主账号。', {
+  tool('proxy_preview', '只读预览两个现有代理节点的替换风险和源节点可见绑定，不检测网络或改绑。限主账号及授权范围内的员工管理员。', {
     ...paging, sourceId: { ...accountId, description: '源代理节点 ID' }, targetId: { ...accountId, description: '目标代理节点 ID' }
   }, teamPreview('proxy_preview'), ['sourceId', 'targetId']),
-  tool('recycle_check', '预检主账号本机回收站重号，按原顺序返回序号和冲突状态，不恢复或删除。', paging, teamPreview('recycle_check')),
+  tool('recycle_check', '主账号或员工管理员预检当前可见回收站重号，按原顺序返回序号和冲突状态，不恢复或删除。', paging, teamPreview('recycle_check')),
   tool('transfer_check', '预检主账号最近 100 条迁移记录，汇总接收重号、源账号变更和待处理数量，不发起或确认迁移。', paging, teamPreview('transfer_check')),
   tool('tasks', '复盘存稿、发表或留言任务，汇总状态和需核实的问题。仅查询，不重试或删除。', {
     ...paging, q, kind: { type: 'string', enum: [...taskPaths.keys()], description: '默认存稿任务 draft' }

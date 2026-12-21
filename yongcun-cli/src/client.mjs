@@ -1,3 +1,4 @@
+import { managementRequest } from './management.mjs'
 import { EXIT_AUTH, EXIT_BUSINESS, EXIT_CONNECTION, mapBridgeErrorToExitCode } from './exit-codes.mjs'
 
 export class YongcunCliError extends Error {
@@ -46,6 +47,10 @@ function buildUrl(baseUrl, path, query) {
  * @param {{ query?: Record<string, string | number | undefined>, auth?: boolean, method?: string, body?: Record<string, unknown> }} [options]
  */
 export async function request(config, path, options = {}) {
+  return managementRequest(send, YongcunCliError, config, path, options)
+}
+
+async function send(config, path, options = {}) {
   const method = options.method ?? 'GET'
   const auth = options.auth !== false
   const url = buildUrl(config.baseUrl, path, options.query)
