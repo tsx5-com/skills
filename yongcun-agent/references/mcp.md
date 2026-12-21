@@ -2,7 +2,7 @@
 
 通过本机 `yongcun-mcp` 使用。调用 `yongcun_status` 核对会话，再按 `tools/list` 返回的参数规范操作。列表反映工具能力，具体接口取决于当前桌面端。写入和发表须有明确授权。不要在会把敏感参数或结果发送给外部模型的环境中调用 Cookie 导入、导出工具。
 
-## 1.26.0 本机连接
+## 1.26.1 本机连接
 
 优先用[随 Skill 提供的启动脚本](launcher.md)。在永存启用 Agent Bridge，已有有效配置时直接连接。若界面有「授权本机助手」，可在永存内一次确认，自动保存到当前系统用户的 `~/.yongcun/config.json`。没有按钮时见[首次接入](../SKILL.md#首次接入)。服务停用时无需重新输入密钥。每次调用工具时读取最新配置。显式指定不同地址时不复用文件里的密钥，详见[错误排查](access.md#错误排查)。
 
@@ -12,7 +12,7 @@
 
 | MCP 工具 | 必填参数 | 用途 |
 |---|---|---|
-| `yongcun_rewrite_text` | `text`。执行另需 `execute: true`、`requestId` | 给直接提供的正文降 AI。可传 `title`、`strategy`。默认预览，成功每篇 0.05 元。向用户展示完整 `text`，不入稿库。结果不明仅用同一编号和原参数重查。见[操作示例](creation.md#正文降-ai)。 |
+| `yongcun_rewrite_text` | `text`。执行另需 `execute: true`、`requestId` | 给直接提供的正文降 AI。可传 `title`。默认 `strategy: "auto"`，整篇提交，仅在用户明确要求逐段时用 `segmented`。默认预览，成功每篇 0.05 元。向用户展示完整 `text`，不入稿库。结果不明仅用同一编号和原参数重查。见[操作示例](creation.md#正文降-ai)。 |
 
 ## 1.24.0 新增工具
 
@@ -67,7 +67,7 @@
 | `yongcun_creation_video` | profileId、model、prompt | 提交单个文生视频或图生视频任务。可选人物素材替代图片列表。可能计费。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
 | `yongcun_creation_video_status` | id | 向原模型平台刷新一个视频任务的进度。每次新查询使用独立请求编号。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
 | `yongcun_creation_comic` | profileId、model、projectId、step | 使用已保存的漫画项目生成梗概、分镜或配文，保留原项目。可能计费。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
-| `yongcun_creation_rewrite` | id | 对当前账号完整成稿执行整篇或逐段降 AI，保留原稿和待审核状态。按客户端提示计费。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
+| `yongcun_creation_rewrite` | id | 对当前账号的成稿默认整篇降 AI，仅在用户明确要求时逐段改写，保留原稿和待审核状态。按客户端提示计费。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
 | `yongcun_creation_export` | id、kind | 在本机选位置导出。成稿支持 txt、docx、html，素材支持 txt、zip、mp4，图片和视频省略格式。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
 | `yongcun_creation_save` | name、kind | 仅新建本机配置或项目。persona 和 prompt 填 text，chain 填 templateIds，project 填 title 和 body。默认只预览。执行须传 execute=true 和 requestId，在永存确认。结果不明先查历史，勿换号重投。 |
 

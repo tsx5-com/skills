@@ -14,6 +14,11 @@ const prompt = text(30000, '创作要求')
 const source = text(30000, '参考原文')
 const model = {profileId:id,model:text(256,'已配置的模型名，先核对能力')}
 const references = {imageIds:{...ids,description:'本机图片素材 ID，按给定顺序引用'}}
+const rewriteStrategy = {
+  ...choice('auto','segmented'),
+  default: 'auto',
+  description: 'auto 默认整篇改写。只有用户明确要求逐段或逐行时才选 segmented。保留段落仍用 auto。'
+}
 const common = {
   execute:{type:'boolean',default:false,description:'省略或 false 仅预览。用户授权后设为 true，在永存本机再次确认'},
   requestId:{...text(96,'执行必填。每个独立任务使用唯一编号，重查原任务不得更换'),minLength:8,pattern:'^[A-Za-z0-9_-]+$'}
@@ -52,13 +57,13 @@ async function rewriteRequest(request, path, options) {
 // 粘贴的正文直接返回给用户，与按成稿 ID 保存新稿的 creation_rewrite 分开。
 export const rewriteText = {
   name: 'rewrite_text',
-  description: '对助手刚写的文章或用户给出的正文降 AI，成功每篇从主账号扣 0.05 元，直接展示返回的全文，不写稿库。默认仅预览，用户授权后用原参数加 execute=true 和唯一 requestId 执行。超时只可用原编号和原参数重查。禁止记录正文或传入凭据。',
+  description: '对助手刚写的文章或用户给出的正文降 AI。默认将完整正文作为一个任务提交，仅在用户明确要求时逐段改写。成功每篇从主账号扣 0.05 元，直接展示返回的全文，不写稿库。默认仅预览，用户授权后用原参数加 execute=true 和唯一 requestId 执行。超时只可用原编号和原参数重查。禁止记录正文或传入凭据。',
   inputSchema: {
     type: 'object', required: ['text'], additionalProperties: false,
     properties: {
       text: {...text(30000, '待处理正文，最多 30000 个 UTF-16 代码单元'), pattern: '\\S'},
       title: {type: 'string', maxLength: 200, pattern: '^[^\\r\\n\\u2028\\u2029]*$', description: '可选单行标题'},
-      strategy: choice('auto','segmented'),
+      strategy: rewriteStrategy,
       execute: {type: 'boolean', default: false, description: '默认预览。确认费用并取得授权后才可执行，是否弹窗以预览 confirmation 为准'},
       requestId: common.requestId
     }
@@ -72,9 +77,10 @@ export const rewriteText = {
     if (caps?.apiVersion !== 1 || !Array.isArray(caps.creation) || !caps.creation.includes('rewrite_text')) {
       throw Error(unavailable)
     }
-    const result = await rewriteRequest(request, '/v1/yongcun/creation/rewrite_text', {method: 'POST', body: args})
+    const body = {strategy: rewriteStrategy.default, ...args}
+    const result = await rewriteRequest(request, '/v1/yongcun/creation/rewrite_text', {method: 'POST', body})
     if (!args.execute) {
-      if (result?.preview !== true || result.action !== 'rewrite_text' ||
+      if (result?.preview !== true || result.action !== 'rewrite_text' || result.strategy !== body.strategy ||
           !['ask','auto'].includes(result.confirmation) || result.characters !== args.text.length ||
           !Number.isSafeInteger(result.priceCents) || result.priceCents < 0) {
         throw Error('正文降 AI 预览无效，请暂停操作。')
@@ -155,8 +161,9 @@ export const creation = [
     {id},['id'],true),
   tool('comic','使用已保存的漫画项目生成梗概、分镜或配文，保留原项目。可能计费',
     {...model,projectId:id,step:choice('outline','storyboard','copy')},['profileId','model','projectId','step'],true),
-  tool('rewrite','对当前账号完整成稿执行整篇或逐段降 AI，保留原稿和待审核状态。按客户端提示计费',
-    {id,strategy:choice('auto','segmented')},['id'],true),
+  // 已存成稿的旧回执按原始字段匹配。省略策略时由客户端沿用整篇默认值。
+  tool('rewrite','对当前账号的成稿默认整篇降 AI，仅在用户明确要求时逐段改写，保留原稿和待审核状态。按客户端提示计费',
+    {id,strategy:rewriteStrategy},['id'],true),
   tool('export','在本机选位置导出。成稿支持 txt、docx、html，素材支持 txt、zip、mp4，图片和视频省略格式',
     {id,kind:choice('article','material','image','video'),format:choice('txt','docx','html','zip','mp4')},
     ['id','kind'],true),

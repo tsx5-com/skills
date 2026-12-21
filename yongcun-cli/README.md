@@ -1,4 +1,4 @@
-# 永存 CLI 1.26.0
+# 永存 CLI 1.26.1
 
 在本机终端用 `yongcun` 查询公众号、稿件、任务和运营统计。AI 助手可通过 [永存 Skill](../yongcun-agent/SKILL.md) 使用相同命令。支持 MCP 的编辑器可直接配置 [永存 MCP](../yongcun-mcp/README.md)。
 
@@ -14,7 +14,7 @@ npm install -g https://codeload.github.com/tsx5-com/skills/tar.gz/refs/heads/mai
 2. 首次接入时，若有「授权本机助手」按钮，点击后核对提示，选择「允许连接」。永存自动保存实际地址和密钥。该按钮随桌面端更新提供，当前尚未公开推送。
 3. 用 `yongcun auth status --json` 检查登录状态，再用 `yongcun agent capabilities` 查看可用功能。无法连接时先确认服务是否运行，避免重复输入密钥。
 
-连接信息以明文保存在当前系统用户的 `~/.yongcun/config.json`。同一用户下能读该文件的程序可共用连接。请只在可信电脑上授权，勿上传该文件。确认重新生成密钥会使原密钥失效。MCP 1.26.0 会在下次工具调用时读取新配置。
+连接信息以明文保存在当前系统用户的 `~/.yongcun/config.json`。同一用户下能读该文件的程序可共用连接。请只在可信电脑上授权，勿上传该文件。确认重新生成密钥会使原密钥失效。MCP 1.26.1 会在下次工具调用时读取新配置。
 
 ### 旧版手动接入
 
@@ -86,8 +86,10 @@ yongcun agent rewrite_text --input -
 
 第二条命令从标准输入读取一个 UTF-8 JSON 对象。可通过管道传入，下例仅预览。切勿把私人正文放在命令行参数、日志或调试输出中。
 
+默认把整篇正文放在同一个 `text` 中，`strategy` 省略或设为 `auto`。保留换行时仍用整篇模式。只有用户明确要求逐段或逐行改写时才选 `segmented`，每篇仍只提交一个任务。
+
 ```json
-{"text":"我把窗台上那盆薄荷挪到了门口。","strategy":"segmented"}
+{"title":"窗台的薄荷","text":"我把窗台上那盆薄荷挪到了门口。\n\n过了两天，叶子舒展开了。","strategy":"auto"}
 ```
 
 核对字数、确认方式和费用。成功每篇 0.05 元。获得用户同意后，在原对象中加入 `execute: true` 与唯一的 `requestId`，仍从标准输入传递。成功时标准输出 JSON 的 `text` 为改写全文。结果不明仅用相同编号与原参数重查。详见[正文降 AI](../yongcun-agent/references/creation.md#正文降-ai)。

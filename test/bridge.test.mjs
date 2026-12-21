@@ -168,6 +168,17 @@ test('shared extension routes, CLI stdin, credentials and confirmation boundarie
   const preview = await callTool('yongcun_comments_preview',payload)
   assert.deepEqual(JSON.parse(preview.content[0].text), JSON.parse(command.out))
   assert.deepEqual(requests.at(-1),['POST','/v1/yongcun/interactions/comments_preview',JSON.stringify(payload)])
+  // 成稿的旧执行编号绑定了原始参数，重查时不能替省略的字段补值。
+  for (const input of [
+    {id:'article',execute:true,requestId:'existing_01'},
+    {id:'article',strategy:'auto'}, {id:'article',strategy:'segmented'}
+  ]) {
+    const start = requests.length
+    assert.equal((await app.cli(['agent','creation_rewrite','--input','-'], JSON.stringify(input))).code,0)
+    assert.equal((await callTool('yongcun_creation_rewrite',input)).isError,undefined)
+    const expected = ['POST','/v1/yongcun/creation/rewrite', input]
+    assert.deepEqual(requests.slice(start).map(([method,path,body]) => [method,path,JSON.parse(body)]), [expected,expected])
+  }
   const before = requests.length
   for (const [name, args] of [
     ['ops_refresh',{ids:['a']}], ['ops_refresh',{ids:['a','a'], confirm:true}],
@@ -181,14 +192,16 @@ test('shared extension routes, CLI stdin, credentials and confirmation boundarie
   assert.equal((await app.cli(['agent','creation_layout','--help'])).code,0)
 })
 
-test('正文降 AI 共用 CLI stdin 和 MCP，长文完整往返，拒绝泄露原文、凭据和原始错误', async t => {
+test('正文降 AI 共用 CLI stdin 和 MCP，长文默认整篇，保留显式逐段，拒绝泄露原文和凭据', async t => {
   const app = await sandbox(t)
   const key = randomUUID()
-  const text = '原🌿'.repeat(10000)
+  const firstParagraph = '原🌿'.repeat(9999)
+  const text = firstParagraph + '\n\n末'
   const output = '第一段\n\n' + '改🌿'.repeat(12000) + '\n文末'
-  const args = {text, strategy: 'segmented'}
+  const args = {text}
   const run = {...args, execute: true, requestId: 'rewrite_01'}
   const routes = []
+  const payloads = []
   let denied = false
   const server = createServer(async (req, res) => {
     assert.equal(req.headers.authorization, 'Bearer ' + key)
@@ -201,14 +214,14 @@ test('正文降 AI 共用 CLI stdin 和 MCP，长文完整往返，拒绝泄露�
     req.setEncoding('utf8')
     for await (const piece of req) body += piece
     const payload = JSON.parse(body)
-    assert.deepEqual(payload, payload.execute ? run : args)
+    payloads.push(payload)
     if (denied) {
       res.writeHead(403)
       return res.end(JSON.stringify({ok: false, error: {code: 'FORBIDDEN', message: text + key}}))
     }
     const data = payload.execute
-      ? {status: 'succeeded', title: '', text: output, priceCents: 5, strategy: args.strategy, requestId: run.requestId}
-      : {preview: true, action: 'rewrite_text', characters: text.length, title: '', strategy: args.strategy,
+      ? {status: 'succeeded', title: '', text: output, priceCents: 5, strategy: payload.strategy, requestId: payload.requestId}
+      : {preview: true, action: 'rewrite_text', characters: text.length, title: '', strategy: payload.strategy,
         priceCents: 5, confirmation: 'auto', requires: ['execute','requestId']}
     res.end(JSON.stringify({ok: true, data}))
   })
@@ -219,26 +232,37 @@ test('正文降 AI 共用 CLI stdin 和 MCP，长文完整往返，拒绝泄露�
   const cli = input => app.cli(['agent','rewrite_text','--input','-'], JSON.stringify(input))
   const mcp = input => app.mcp(call('yongcun_rewrite_text',input))
   const list = JSON.parse((await app.mcp(rpc('tools/list',1))).out).result.tools
-  const help = JSON.parse((await app.cli(['agent','rewrite_text','--help'])).out)
-  assert.deepEqual(list.find(tool => tool.name === 'yongcun_rewrite_text').inputSchema, help.inputSchema)
-  for (const input of [args, run]) {
+  for (const name of ['rewrite_text','creation_rewrite']) {
+    const help = JSON.parse((await app.cli(['agent',name,'--help'])).out)
+    assert.deepEqual(list.find(tool => tool.name === 'yongcun_' + name).inputSchema, help.inputSchema)
+    const {strategy} = help.inputSchema.properties
+    assert.equal(strategy.default, 'auto')
+    assert.match(strategy.description, /整篇/)
+  }
+  const segmented = {text, strategy: 'segmented'}
+  const inputs = [args, run, segmented, {...segmented, execute: true, requestId: 'rewrite_02'}]
+  for (const input of inputs) {
+    const expected = {strategy: 'auto', ...input}
     const command = await cli(input)
     const rpcResult = await mcp(input)
+    assert.deepEqual(payloads.splice(0), [expected,expected])
     assert.equal(command.code, 0)
     assert.equal(command.err + rpcResult.err, '')
     const result = JSON.parse(command.out)
+    assert.equal(result.strategy, expected.strategy)
     assert.deepEqual(JSON.parse(JSON.parse(rpcResult.out).result.content[0].text), result)
     if (input.execute) assert.equal(result.text, output)
     else assert.equal(result.characters, 30000)
-    for (const value of [text, key]) assert.ok(!(command.out + rpcResult.out).includes(value))
+    for (const value of [firstParagraph, key]) assert.ok(!(command.out + rpcResult.out).includes(value))
   }
   denied = true
   const command = await cli(run)
   const rpcResult = await mcp(run)
   assert.equal(command.code, 2)
   assert.equal(JSON.parse(rpcResult.out).result.isError, true)
-  for (const value of [text, key]) assert.ok(!(command.out + command.err + rpcResult.out + rpcResult.err).includes(value))
-  assert.deepEqual(routes, Array(6).fill([['GET','/v1/yongcun/capabilities'], ['POST','/v1/yongcun/creation/rewrite_text']]).flat())
+  for (const value of [firstParagraph, key]) assert.ok(!(command.out + command.err + rpcResult.out + rpcResult.err).includes(value))
+  assert.deepEqual(payloads, Array(2).fill({...run, strategy: 'auto'}))
+  assert.deepEqual(routes, Array((inputs.length+1)*2).fill([['GET','/v1/yongcun/capabilities'], ['POST','/v1/yongcun/creation/rewrite_text']]).flat())
 })
 
 test('常驻 MCP 能识别新授权、轮换与配置移除，不改投其他端口', { timeout: 15000 }, async t => {

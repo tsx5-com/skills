@@ -58,6 +58,7 @@ test('创作指南所有示例都能通过 CLI 与 MCP 的公共参数校验，�
       called=true
       assert.ok(path.startsWith('/v1/yongcun/creation/'))
       assert.notEqual(body.execute,true)
+      if (name === 'creation_rewrite') assert.equal(body.strategy ?? 'auto','auto')
     })
     assert.ok(called)
   }
@@ -126,11 +127,12 @@ test('正文降 AI 结果不明不自动重试，只能使用同号原参数重�
   }
 })
 
-test('正文降 AI 预览缺少费用或确认信息即停止，服务拒绝、失败和结果未明分别提示', async () => {
+test('正文降 AI 预览缺少费用、确认信息或策略不符即停止，服务拒绝、失败和结果未明分别提示', async () => {
   const args = {text: '未公开内容'}
-  for (const preview of [{characters: 1, confirmation: 'ask'}, {characters: 1, priceCents: 5}]) {
+  for (const preview of [{strategy: 'auto', confirmation: 'ask'}, {strategy: 'auto', priceCents: 5},
+    {strategy: 'segmented', confirmation: 'ask', priceCents: 5}]) {
     await assert.rejects(rewrite(args, (_, opts) => opts
-      ? {preview: true, action: 'rewrite_text', ...preview} : supported), /预览无效/)
+      ? {preview: true, action: 'rewrite_text', characters: args.text.length, ...preview} : supported), /预览无效/)
   }
   for (const [code, expected] of Object.entries({
     REWRITE_DISABLED: /开启/, REWRITE_NOT_APPROVED: /未开通/, REWRITE_BALANCE: /余额不足/,
@@ -145,16 +147,19 @@ test('正文降 AI 预览缺少费用或确认信息即停止，服务拒绝、�
   }
 })
 
-test('CLI、MCP 和综合 Skill 的正文示例均可直接预览', async () => {
+test('CLI、MCP 和综合 Skill 的正文示例均可直接整篇预览', async () => {
   const {readFile} = await import('node:fs/promises')
   for (const doc of ['yongcun-cli/README.md','yongcun-mcp/README.md','yongcun-agent/references/creation.md']) {
     const source = await readFile(new URL('../' + doc, import.meta.url), 'utf8')
     const example = source.split('## 正文降 AI')[1].split('```json')[1].split('```')[0]
     const args = JSON.parse(example)
     assert.equal(args.execute, undefined)
-    const preview = await rewrite(args, (_, opts) => opts
-      ? {preview: true, action: 'rewrite_text', characters: opts.body.text.length, confirmation: 'ask', priceCents: 5}
-      : supported)
+    const preview = await rewrite(args, (_, opts) => {
+      if (!opts) return supported
+      return {preview: true, action: 'rewrite_text', characters: opts.body.text.length, strategy: opts.body.strategy,
+        confirmation: 'ask', priceCents: 5}
+    })
+    assert.equal(preview.strategy, 'auto', doc)
     assert.equal(preview.characters, args.text.length)
   }
 })

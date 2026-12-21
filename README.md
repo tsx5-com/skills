@@ -8,7 +8,7 @@
 | [Skill](yongcun-agent/SKILL.md) | 指导 AI 助手选择命令、核对权限和任务结果 | `yongcun-agent` |
 | [MCP](yongcun-mcp/README.md) | 供支持 MCP 的客户端通过标准输入输出调用 | `yongcun-mcp` |
 
-## 1.26.0 快速连接
+## 1.26.1 快速连接
 
 已装好工具和 Skill 的用户，可以直接对 WorkBuddy 等支持本机工具的助手说下面这句话。
 
@@ -28,7 +28,7 @@
 
 | 你想做的事 | 可以直接告诉助手 | 入口 |
 | --- | --- | --- |
-| 正文降 AI | 用永存逐段处理我贴的正文，先报费用，等我确认后直接发回全文，不存稿。 | [正文降 AI](yongcun-agent/references/creation.md#正文降-ai) |
+| 正文降 AI | 用永存整篇改写我贴的正文，先报费用，等我确认后直接发回全文，不存稿。 | [正文降 AI](yongcun-agent/references/creation.md#正文降-ai) |
 | 运营日报 | 汇总昨天收入、离线账号和未读，标出数据不全的账号，先给我企业微信草稿。 | [运营与团队](yongcun-agent/references/operations.md) |
 | 查流量和收入 | 对比两个完整七天的阅读与推荐占比，列出指定日期的逐篇收入，按元导出 CSV。 | [统计口径和示例](yongcun-agent/references/operations.md) |
 | 核对稿件 | 把文章和贴图分开，按每号两篇预览分配，检查封面、摘要和配图。 | [稿件与配图](yongcun-agent/references/interactions.md) |
@@ -89,13 +89,15 @@ MCP 使用 stdio，启动后等待消息。请先调用 `yongcun_status` 和 `yo
 2. 在支持「本地电脑」的豆包工作模式中，使用现有综合 Skill 和本地 CLI。若你的助手支持本机 stdio MCP，也可配置 `yongcun-mcp`。只有普通聊天或云端执行环境时，无法直接访问这台电脑的永存。请勿向公网开放 Bridge。
 3. 先问「请检查本机永存是否支持 `rewrite_text`，只检查能力，先不要处理文章。」看到支持后，可以让豆包直接处理它刚写的文章。
 
-> 请帮我写一篇关于周末城市散步的文章。写完就用本机永存逐段降 AI，我同意这篇正文交给降 AI 服务，成功后从主账号扣 0.05 元。请把改写后的全文直接发给我，保留标题和段落，不存稿、不发表。
+> 请帮我写一篇关于周末城市散步的文章。写完就用本机永存整篇降 AI，我同意这篇正文交给降 AI 服务，成功后从主账号扣 0.05 元。请把改写后的全文直接发给我，保留标题和段落，不存稿、不发表。
 
 如果手上已经有文章，也可以把下面的要求和正文一起发给助手。
 
-> 用永存给下面这篇文章逐段降 AI。先告诉我字数、价格和是否要在永存确认，等我说继续。成功后保留原有段落，直接给我改写后的全文，不要摘要，也不要保存或发表。
+> 用永存给下面这篇文章整篇降 AI。先告诉我字数、价格和是否要在永存确认，等我说继续。成功后保留原有段落，直接给我改写后的全文，不要摘要，也不要保存或发表。
 
-预览免费，执行时预扣主账号余额，成功每篇 **0.05 元**，服务确认失败会释放费用。预览返回 `ask` 时还需在永存中确认，`auto` 表示永存不再弹窗。在「系统设置 → Agent Bridge」切到自动执行前，请确认所有持有本机连接密钥的助手都可信。若超时或结果不明，只能用原请求编号和完全相同的参数重查，不要另建任务。详见[参数和操作示例](yongcun-agent/references/creation.md#正文降-ai)。
+默认将整篇正文作为一个任务交给永存（`strategy: "auto"`）。保留原有段落时也用整篇模式。只有明确要求逐段或逐行改写时才用 `segmented`。已保存的成稿也默认整篇改写。
+
+预览免费，执行时预扣主账号余额，成功每篇 **0.05 元**，服务确认失败会释放费用。预览中的 `confirmation` 决定是否弹窗。`ask` 需要在永存中确认，`auto` 表示永存不再弹窗。在「系统设置 → Agent Bridge」切到自动执行前，请确认所有持有本机连接密钥的助手都可信。若超时或结果不明，只能用原请求编号和完全相同的参数重查，不要另建任务。详见[参数和操作示例](yongcun-agent/references/creation.md#正文降-ai)。
 
 ## 数据与权限
 
@@ -120,6 +122,6 @@ MCP 使用 stdio，启动后等待消息。请先调用 `yongcun_status` 和 `yo
 
 ## 开发与许可
 
-当前版本为 **1.26.0**。从本仓库运行 `npm test`，测试使用临时目录、随机生成的测试值和模拟 Bridge，不需要真实账号。运行 `node yongcun-cli/src/index.mjs --help` 查看命令。可用 `npm uninstall -g @yongcun/agent` 移除全局命令，配置和独立安装的 Skill 需另行管理。
+当前版本为 **1.26.1**。从本仓库运行 `npm test`，测试使用临时目录、随机生成的测试值和模拟 Bridge，不需要真实账号。运行 `node yongcun-cli/src/index.mjs --help` 查看命令。可用 `npm uninstall -g @yongcun/agent` 移除全局命令，配置和独立安装的 Skill 需另行管理。
 
 基于 [montisan/skills](https://github.com/montisan/skills/tree/4c9cb55b1ee15b6207682e1d3635f570b0ebafe5) 的 Skill 及同作者的 CLI、MCP 1.23.0（源码修订 `fbbe05b`）适配。保留原作者版权及 [MIT 许可](LICENSE)。详见 [变更记录](CHANGELOG.md)。

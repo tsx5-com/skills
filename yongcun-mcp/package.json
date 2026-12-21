@@ -1,6 +1,6 @@
 {
   "name": "@yongcun/mcp",
-  "version": "1.26.0",
+  "version": "1.26.1",
   "description": "永存 Agent Bridge MCP，通过本机桌面端查询和管理公众号、稿件及任务",
   "type": "module",
   "bin": {

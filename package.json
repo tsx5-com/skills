@@ -1,6 +1,6 @@
 {
   "name": "@yongcun/agent",
-  "version": "1.26.0",
+  "version": "1.26.1",
   "description": "永存 Agent · CLI、Skill 与 MCP 本机接入工具",
   "private": true,
   "type": "module",

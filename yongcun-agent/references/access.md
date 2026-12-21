@@ -91,7 +91,7 @@
 | 找不到命令 | 直接使用 [Skill 启动脚本](launcher.md) 查找 WorkBuddy 自带的 Node.js 和已安装工具。 |
 | Connection refused / exit 3 | 先确认同机永存已启动，登录后启用 Agent Bridge。服务停止时无需重新填写密钥。 |
 | 仅 MCP 失败 | 检查服务进程是否设置了旧的 `YONGCUN_BASE_URL` 或 `YONGCUN_API_KEY`。移除过时的环境变量后重启 MCP。显式指定其他地址时不能复用授权文件中的密钥。 |
-| Bridge 未授权 / 401 | 请用户在永存检查「授权本机助手」，旧版没有按钮时再按[旧版配置](../SKILL.md#首次接入)处理。MCP 1.26.0 下次调用时会读取新配置。 |
+| Bridge 未授权 / 401 | 请用户在永存检查「授权本机助手」，旧版没有按钮时再按[旧版配置](../SKILL.md#首次接入)处理。MCP 1.26.1 下次调用时会读取新配置。 |
 | 误以为「只读不可写」 | 看 `yongcun auth status --json`：`readonly` 应为 `false`；并确认桌面端含写能力。旧桌面端写路由缺失时会 `404 未找到资源` |
 | 503 APP_NOT_READY | 在永存内完成登录 |
 | 503 ACCOUNT_NOT_READY | 目标账号离线或未登录公众平台 |
