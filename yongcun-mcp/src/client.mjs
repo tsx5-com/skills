@@ -50,7 +50,7 @@ export async function request(config, path, options = {}) {
 
   if (auth) {
     if (!config.apiKey) {
-      throw new YongcunMcpError('未配置 API Key，请设置 YONGCUN_API_KEY 或 ~/.yongcun/config.json', {
+      throw new YongcunMcpError('尚未授权。请在永存「系统设置 → Agent Bridge」启用服务，点击「授权本机助手」。没有该按钮时请按旧版指引配置一次。', {
         code: 'MISSING_API_KEY'
       })
     }
@@ -69,7 +69,7 @@ export async function request(config, path, options = {}) {
     response = await fetch(url, init)
   } catch (error) {
     throw new YongcunMcpError(
-      `无法连接 Agent Bridge（${config.baseUrl}）。请确认永存已启动且已在设置中启用 Bridge。`,
+      `无法连接 Agent Bridge（${config.baseUrl}）。请先打开永存，在「系统设置 → Agent Bridge」确认服务运行中并核对地址。无需重复输入密钥。`,
       { code: 'CONNECTION_FAILED', cause: error }
     )
   }
@@ -88,6 +88,11 @@ export async function request(config, path, options = {}) {
     return body.data
   }
 
+  if (response.status === 401 && body?.error?.code !== 'REMOTE_UNAUTHORIZED') {
+    throw new YongcunMcpError('本机授权无效，请在永存「系统设置 → Agent Bridge」检查本机助手授权。', {
+      code: 'UNAUTHORIZED', httpStatus: 401
+    })
+  }
   const bridgeMessage =
     body && typeof body === 'object' && body.error && typeof body.error.message === 'string'
       ? body.error.message

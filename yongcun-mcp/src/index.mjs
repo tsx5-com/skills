@@ -17,17 +17,6 @@ const SERVER_VERSION = JSON.parse(
   readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../package.json'), 'utf8')
 ).version
 
-/** @type {import('./config.mjs').YongcunConfig | null} */
-let cachedConfig = null
-
-/** @returns {Promise<import('./config.mjs').YongcunConfig>} */
-async function getConfig() {
-  if (!cachedConfig) {
-    cachedConfig = await loadConfig()
-  }
-  return cachedConfig
-}
-
 // 三个「创建发表任务」工具共用的留言条目 schema；抽出来免得改一处漏两处。
 const COMMENT_ENTRIES_SCHEMA = {
   type: 'array',
@@ -1831,7 +1820,9 @@ function normalizeScheduleUnit(raw, field) {
 
 async function dispatchTool(name, args) {
   if (!visible(name)) throw new YongcunMcpError('凭据工具已隔离，请在受信任的本机终端自行操作')
-  const config = await getConfig()
+  // Pairing and rotation take effect on the next tool call, never midway
+  // through a workflow. Don't retry a write with different credentials.
+  const config = await loadConfig()
 
   if (workflows.has(name)) {
     return runAgent(workflows.get(name).name, args, (path, options) => request(config, path, options))

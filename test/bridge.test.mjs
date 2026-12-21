@@ -2,9 +2,10 @@ import { agentTools } from '../yongcun-cli/src/agent.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { createInterface } from 'node:readline'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -36,7 +37,7 @@ async function sandbox(t) {
     })
   }
   return {
-    file: join(home, '.yongcun', 'config.json'),
+    env, file: join(home, '.yongcun', 'config.json'),
     cli: (args, input) => run('yongcun', args, input),
     mcp: (input, extra) => run('yongcun-mcp', [], input + '\n', extra)
   }
@@ -44,7 +45,7 @@ async function sandbox(t) {
 
 test('CLI 和 MCP 默认地址一致并拒绝外部主机', () => {
   for (const config of [cli, mcp]) {
-    assert.equal(config.DEFAULT_BASE_URL, 'http://127.0.0.1:14321')
+    assert.equal(config.DEFAULT_BASE_URL, process.platform === 'darwin' ? 'http://127.0.0.1:14322' : 'http://127.0.0.1:14321')
     for (const url of ['https://example.org', 'http://127.0.0.1.example.org', 'http://127.0.0.1:80/path']) {
       assert.throws(() => config.localBaseUrl(url))
     }
@@ -58,6 +59,9 @@ test('帮助、版本与空密钥', async t => {
   assert.equal((await app.cli(['auth', 'set-key'], '\n')).code, 1)
   await assert.rejects(stat(app.file), { code: 'ENOENT' })
   assert.equal((await app.cli(['accounts', 'list'])).code, 2)
+  const status = await app.cli(['auth','status','--json'])
+  assert.equal(status.code, 2)
+  assert.match(status.err, /授权本机助手/)
   const missing = await app.mcp(call('yongcun_status'))
   assert.equal(JSON.parse(missing.out).result.isError, true)
 })
@@ -235,4 +239,43 @@ test('正文降 AI 共用 CLI stdin 和 MCP，长文完整往返，拒绝泄露�
   assert.equal(JSON.parse(rpcResult.out).result.isError, true)
   for (const value of [text, key]) assert.ok(!(command.out + command.err + rpcResult.out + rpcResult.err).includes(value))
   assert.deepEqual(routes, Array(6).fill([['GET','/v1/yongcun/capabilities'], ['POST','/v1/yongcun/creation/rewrite_text']]).flat())
+})
+
+test('常驻 MCP 能识别新授权、轮换与配置移除，不改投其他端口', { timeout: 15000 }, async t => {
+  const app = await sandbox(t)
+  const client = spawn(process.execPath, [join(root, pkg.bin['yongcun-mcp'])], { env: app.env })
+  t.after(() => client.kill())
+  const lines = createInterface({ input: client.stdout })[Symbol.asyncIterator]()
+  const status = async () => {
+    client.stdin.write(call('yongcun_status') + '\n')
+    return JSON.parse((await lines.next()).value).result
+  }
+  assert.equal((await status()).isError, true)
+  let secret = randomUUID(), hits = 0
+  const server = createServer((req, res) => {
+    hits++
+    assert.equal(req.url, '/v1/status')
+    assert.equal(req.headers.authorization, 'Bearer ' + secret)
+    res.end(JSON.stringify({ ok: true, data: { enabled: true } }))
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => { server.close(); server.closeAllConnections() })
+  const address = 'http://127.0.0.1:' + server.address().port
+  for (let i = 0; i < 2; i++) {
+    secret = randomUUID()
+    const saved = await app.cli(['auth','set-key','--base-url',address], secret + '\n')
+    assert.equal(saved.code, 0)
+    const response = await status()
+    assert.equal(response.isError, undefined)
+    assert.ok(!JSON.stringify(response).includes(secret))
+  }
+  const conflict = await app.mcp(call('yongcun_status'), { YONGCUN_BASE_URL: 'http://127.0.0.1:1' })
+  assert.match(conflict.out, /地址与永存授权地址不同/)
+  await writeFile(app.file, '{"apiKey":"' + secret + '",bad}')
+  const failure = JSON.stringify(await status())
+  assert.match(failure, /无法读取本机助手配置/)
+  assert.ok(!failure.includes(secret))
+  await rm(app.file)
+  assert.equal((await status()).isError, true)
+  assert.equal(hits, 2)
 })

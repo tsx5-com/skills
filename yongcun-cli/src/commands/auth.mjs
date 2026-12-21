@@ -45,6 +45,8 @@ export async function runAuthSetKey(ctx) {
  */
 export async function runAuthStatus(ctx) {
   const config = await loadConfig()
+  // If unpaired, report that first instead of probing a guessed port.
+  if (!config.apiKey) await getStatus(config)
   const health = await getHealth(config)
   const status = await getStatus(config)
 

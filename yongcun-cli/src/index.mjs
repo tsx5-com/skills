@@ -26,7 +26,7 @@ const USAGE = `永存 Agent Bridge CLI
   yongcun agent capabilities
   yongcun agent rewrite_text --input -  （从标准输入读取 JSON，默认仅预览正文降 AI）
   yongcun agent <工具名> [--input <JSON 或 ->] [--json] [--help]
-  yongcun auth set-key [--base-url <url>]
+  yongcun auth set-key [--base-url <url>]  （旧版手动配置，新版请在永存内点击「授权本机助手」）
   yongcun auth status [--json]
   yongcun accounts list [--json] [--group <ids>] [--tag <ids>] [--q <text>] [--type <type>] [--quick-filter <filter>] [--remark <values>] [--page <n>] [--page-size <n>]
   yongcun accounts get <id> [--json]

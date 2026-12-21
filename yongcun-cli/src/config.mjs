@@ -2,7 +2,10 @@ import { mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-export const DEFAULT_BASE_URL = 'http://127.0.0.1:14321'
+// Only a fallback for unpaired clients. The desktop app writes its actual address.
+export const DEFAULT_BASE_URL = process.platform === 'darwin'
+  ? 'http://127.0.0.1:14322'
+  : 'http://127.0.0.1:14321'
 
 // Bridge 仅监听 IPv4 回环地址，避免把凭据交给远程主机。
 export function localBaseUrl(value) {
@@ -31,6 +34,7 @@ export async function loadConfig() {
   try {
     const raw = await readFile(configPath, 'utf8')
     const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error()
     return {
       baseUrl: localBaseUrl(parsed.baseUrl ?? DEFAULT_BASE_URL),
       apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : ''
@@ -39,7 +43,8 @@ export async function loadConfig() {
     if (/** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') {
       return { baseUrl: DEFAULT_BASE_URL, apiKey: '' }
     }
-    throw error
+    // A JSON parser error can contain part of the configuration, including the key.
+    throw new Error('无法读取本机助手配置，请检查当前系统用户的配置和文件权限。')
   }
 }
 
